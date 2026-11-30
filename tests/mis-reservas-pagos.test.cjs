@@ -42,6 +42,7 @@ function pagina(opciones = {}) {
   });
   const fuente = fs.readFileSync(path.join(__dirname, '../funcionalidades/mis-reservas.js'), 'utf8')
     .replace(/\ncargarPagina\(\);\s*$/, '');
+  vm.runInContext(fs.readFileSync(path.join(__dirname, '../funcionalidades/cambiar-fechas.js'), 'utf8'), contexto);
   vm.runInContext(fuente, contexto);
   return { ...vm.runInContext('({tarjetaDeReserva, cancelarReserva, fechaDePagoVisible, mostrarReservas, agruparReservas, normalizarCotizacionExtension})', contexto),
     get, contexto, solicitudes, confirmacion: () => confirmacion };

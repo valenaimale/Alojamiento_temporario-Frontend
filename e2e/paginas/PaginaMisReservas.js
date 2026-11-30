@@ -41,6 +41,14 @@ class PaginaMisReservas {
     return this.tarjeta(id).getByRole('status').filter({hasText: 'Retención'});
   }
 
+  async abrirCambio(id) { await this.tarjeta(id).getByText('Modificar fechas', {exact: true}).click(); }
+  egresoCambio(id) { return this.tarjeta(id).getByLabel('Nuevo egreso'); }
+  estadoCambio(id) { return this.tarjeta(id).locator('.cambio-fechas [role="status"]'); }
+  controlCambio(id) { return this.tarjeta(id).getByText('Modificar fechas', {exact: true}); }
+  pagarCambio(id) { return this.tarjeta(id).getByRole('link', {name: 'Pagar el cambio'}); }
+  actualizarCambio(id) { return this.tarjeta(id).getByRole('link', {name: 'Actualizar Mis reservas'}); }
+  botonConfirmarCambio(id) { return this.tarjeta(id).getByRole('button', {name: 'Confirmar cambio', exact: true}); }
+
   // Confirma una reducción cuya cotización indica que no hay pago adicional.
   async confirmarCambioSinPago(id) {
     await this.tarjeta(id).getByRole('button', {name: 'Confirmar cambio', exact: true}).click();

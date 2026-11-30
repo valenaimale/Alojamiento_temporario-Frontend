@@ -25,6 +25,11 @@ test('el huésped extiende antes del ingreso y paga una noche adicional', async 
   await pago.pagarSimulado();
   await reservas.abrir();
 
+  // La reserva totalmente paga debe abonar ahora la diferencia; con saldo futuro se acumularía al saldo.
+  await reservas.irAPagar(original);
+  await pago.pagarSimulado();
+  await reservas.abrir();
+
   // Act
   await reservas.cotizarFechas(original, ingreso, diasDesdeHoy(inicio + 3));
   await reservas.confirmarCambioConPago(original);
@@ -36,5 +41,7 @@ test('el huésped extiende antes del ingreso y paga una noche adicional', async 
   // Assert
   expect(vinculada).not.toBe(original);
   await expect(reservas.estado(original)).toHaveText('Confirmada');
-  await expect(reservas.estado(vinculada)).toHaveText('Confirmada');
+  await expect(reservas.tarjeta(vinculada)).toHaveCount(0);
+  await reservas.abrirCambio(original);
+  await expect(reservas.egresoCambio(original)).toHaveValue(diasDesdeHoy(inicio + 3));
 });
