@@ -3,6 +3,8 @@
 // cobrado, las comisiones y lo que le queda, con el enlace al comprobante.
 // La sesión y el rol los controla proteger-pagina.js (sin sesión o con otro rol, redirige).
 // Las reglas de qué se muestra están en liquidaciones-modelo.js, que se prueba con Node.
+let liquidacionesCargadas = [], paginaLiquidaciones = 1;
+const LIQUIDACIONES_POR_PAGINA = 6;
 
 // Un <span class="estado ..."> con el nombre del estado
 function badgeDeEstado(nombre) {
@@ -115,10 +117,13 @@ function armarTarjeta(liquidacion) {
       ),
     );
   }
-  detalle.append(
-    lineaDeDetalle("Te queda", liquidacion.importe_propietario, "="),
-  );
-  item.appendChild(detalle);
+  item.appendChild(lineaDeDetalle("Te queda", liquidacion.importe_propietario, "="));
+  const desglose = document.createElement('details');
+  desglose.className = 'desglose-liquidacion';
+  const abrirDesglose = document.createElement('summary');
+  abrirDesglose.textContent = 'Ver desglose de comisiones';
+  desglose.append(abrirDesglose, detalle);
+  item.appendChild(desglose);
 
   const acciones = document.createElement("div");
   acciones.className = "acciones-liquidacion";
@@ -207,14 +212,13 @@ async function cargarLiquidaciones() {
   try {
     const { respuesta, resultado } = await pedirAlBack("/liquidaciones/mias");
     if (!respuesta.ok) {
-      // 401 o 403: proteger-pagina.js ya está redirigiendo
-      return;
+      throw new Error(resultado.error || 'No pudimos cargar las liquidaciones.');
     }
     liquidaciones = resultado.liquidaciones;
   } catch (fallo) {
     console.error("No se pudieron cargar las liquidaciones:", fallo);
     cargando.hidden = true;
-    error.textContent = MENSAJE_SIN_CONEXION;
+    error.textContent = fallo instanceof TypeError ? MENSAJE_SIN_CONEXION : fallo.message;
     reintentar.hidden = false;
     return;
   }
@@ -223,10 +227,35 @@ async function cargarLiquidaciones() {
   document.getElementById("sin-liquidaciones").hidden = liquidaciones.length > 0;
   armarAvisoDeBilletera(liquidaciones);
   armarResumen(liquidaciones);
-  document
-    .getElementById("lista-liquidaciones")
-    .replaceChildren(...liquidaciones.map(armarTarjeta));
+  liquidacionesCargadas = liquidaciones;
+  document.getElementById('filtros-liquidaciones').hidden = !liquidaciones.length;
+  mostrarLiquidaciones();
 }
+
+function mostrarLiquidaciones() {
+  const normalizar = texto => String(texto || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('es-AR');
+  const consulta = normalizar(document.getElementById('buscar-liquidaciones').value).trim();
+  const estado = document.getElementById('estado-liquidaciones').value;
+  const visibles = liquidacionesCargadas.filter(l => (estado === 'todos' || l.estado === estado)
+    && (!consulta || normalizar(`${l.reserva.unidad.nombre} ${l.reserva.huesped}`).includes(consulta)));
+  const paginas = Math.max(1, Math.ceil(visibles.length / LIQUIDACIONES_POR_PAGINA));
+  paginaLiquidaciones = Math.min(paginaLiquidaciones, paginas);
+  const inicio = (paginaLiquidaciones - 1) * LIQUIDACIONES_POR_PAGINA;
+  document.getElementById('lista-liquidaciones').replaceChildren(...visibles.slice(inicio, inicio + LIQUIDACIONES_POR_PAGINA).map(armarTarjeta));
+  document.getElementById('cantidad-liquidaciones').textContent = liquidacionesCargadas.length
+    ? `${visibles.length} liquidaciones${visibles.length ? ` · Mostrando ${inicio + 1} a ${Math.min(inicio + LIQUIDACIONES_POR_PAGINA, visibles.length)}` : ''}. El resumen superior incluye todos los estados.` : '';
+  document.getElementById('sin-coincidencias').hidden = !liquidacionesCargadas.length || visibles.length > 0;
+  document.getElementById('paginas-liquidaciones').hidden = paginas < 2;
+  document.getElementById('pagina-liquidaciones').textContent = `Página ${paginaLiquidaciones} de ${paginas}`;
+  document.getElementById('liquidaciones-anterior').disabled = paginaLiquidaciones <= 1;
+  document.getElementById('liquidaciones-siguiente').disabled = paginaLiquidaciones >= paginas;
+}
+for (const id of ['buscar-liquidaciones', 'estado-liquidaciones']) document.getElementById(id).addEventListener(id === 'buscar-liquidaciones' ? 'input' : 'change', () => {
+  paginaLiquidaciones = 1; mostrarLiquidaciones();
+});
+for (const [id, cambio] of [['liquidaciones-anterior', -1], ['liquidaciones-siguiente', 1]]) document.getElementById(id).addEventListener('click', () => {
+  paginaLiquidaciones = Math.max(1, paginaLiquidaciones + cambio); mostrarLiquidaciones(); document.getElementById('cantidad-liquidaciones').focus();
+});
 
 document
   .getElementById("reintentar")

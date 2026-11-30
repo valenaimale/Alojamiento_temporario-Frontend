@@ -39,6 +39,9 @@
             <article id="alojamiento" hidden>
                 <h1 id="nombre" data-testid="detalle-nombre"></h1>
                 <p id="ubicacion" class="subtitulo"></p>
+                <nav class="atajos-alojamiento" aria-label="Secciones del alojamiento">
+                    <a href="#titulo-fotos">Fotos</a><a href="#titulo-descripcion">Descripción</a><a href="#titulo-politica">Condiciones</a><a href="#titulo-fechas" class="atajo-reservar">Ver disponibilidad</a>
+                </nav>
 
                 <section aria-labelledby="titulo-fotos">
                     <h2 id="titulo-fotos" class="visualmente-oculto">Fotos</h2>
@@ -51,7 +54,7 @@
                 </section>
 
                 <section aria-labelledby="titulo-fechas" class="reserva">
-                    <h2 id="titulo-fechas">Elegí tus fechas</h2>
+                    <h2 id="titulo-fechas" tabindex="-1">Elegí tus fechas</h2>
                     <p class="ayuda" id="ayuda-calendario">Tocá la noche de ingreso y después el día de egreso. Las noches tachadas no están disponibles. En el calendario te podés mover con las flechas del teclado.</p>
 
                     <label class="personas">Personas

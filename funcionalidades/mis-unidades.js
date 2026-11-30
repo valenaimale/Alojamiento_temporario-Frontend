@@ -4,6 +4,36 @@
 // el depósito y el enlace para configurarla. La página la protege proteger-pagina.js (solo propietarios).
 
 const estadoCarga = document.getElementById("estado-carga");
+let unidadesCargadas = [], paginaUnidades = 1;
+const UNIDADES_POR_PAGINA = 6;
+
+function mostrarUnidades() {
+  const normalizar = valor => String(valor || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase('es-AR');
+  const buscar = normalizar(document.getElementById('buscar-unidades').value).trim();
+  const estado = document.getElementById('estado-unidades').value;
+  const visibles = unidadesCargadas.filter(u => (estado === 'todos' || u.estado_publicacion === estado) && (!buscar || normalizar(`${u.nombre} ${u.localidad}`).includes(buscar)));
+  const paginas = Math.max(1, Math.ceil(visibles.length / UNIDADES_POR_PAGINA));
+  paginaUnidades = Math.min(paginaUnidades, paginas);
+  const desde = (paginaUnidades - 1) * UNIDADES_POR_PAGINA;
+  document.getElementById('lista-unidades').replaceChildren(...visibles.slice(desde, desde + UNIDADES_POR_PAGINA).map(armarTarjeta));
+  document.getElementById('cantidad-unidades').textContent = visibles.length ? `${visibles.length} alojamientos · Mostrando ${desde + 1} a ${Math.min(desde + UNIDADES_POR_PAGINA, visibles.length)}` : '0 alojamientos';
+  document.getElementById('sin-coincidencias-unidades').hidden = visibles.length > 0;
+  document.getElementById('paginas-unidades').hidden = paginas < 2;
+  document.getElementById('pagina-unidades').textContent = `Página ${paginaUnidades} de ${paginas}`;
+  document.getElementById('unidades-anterior').disabled = paginaUnidades === 1;
+  document.getElementById('unidades-siguiente').disabled = paginaUnidades === paginas;
+}
+
+for (const id of ['buscar-unidades', 'estado-unidades']) document.getElementById(id).addEventListener(id === 'buscar-unidades' ? 'input' : 'change', () => {
+  paginaUnidades = 1; mostrarUnidades();
+});
+document.getElementById('limpiar-unidades').addEventListener('click', () => {
+  document.getElementById('buscar-unidades').value = ''; document.getElementById('estado-unidades').value = 'todos';
+  paginaUnidades = 1; mostrarUnidades(); document.getElementById('buscar-unidades').focus();
+});
+for (const [id, paso] of [['unidades-anterior', -1], ['unidades-siguiente', 1]]) document.getElementById(id).addEventListener('click', () => {
+  paginaUnidades += paso; mostrarUnidades(); document.getElementById('cantidad-unidades').focus();
+});
 
 // Un elemento de la tarjeta por su data-campo
 function campo(tarjeta, nombre) {
@@ -103,10 +133,11 @@ async function cargarUnidades() {
     document.getElementById("sin-unidades").hidden = false;
     return;
   }
-  const lista = document.getElementById("lista-unidades");
-  for (const unidad of resultado.unidades) {
-    lista.appendChild(armarTarjeta(unidad));
-  }
+  unidadesCargadas = resultado.unidades;
+  document.getElementById('controles-unidades').hidden = false;
+  const publicadas = unidadesCargadas.filter(u => u.estado_publicacion === 'publicada').length;
+  document.getElementById('resumen-unidades').textContent = `${unidadesCargadas.length} alojamientos · ${publicadas} publicados · ${unidadesCargadas.length - publicadas} sin publicar o pausados`;
+  mostrarUnidades();
 }
 
 cargarUnidades();

@@ -7,6 +7,8 @@ class PaginaListado {
     this.resumen = page.getByTestId('resumen-busqueda');
     this.tarjetas = page.getByTestId('tarjeta-alojamiento');
     this.tarjetasGrupales = page.getByTestId('tarjeta-grupal');   // las reservas grupales (US4.4)
+    this.orden = page.getByLabel('Ordenar alojamientos', { exact: true });
+    this.resultadosOrdenados = page.locator('#resultados > li');
     // El título cambia al terminar: "N alojamientos disponibles", "Busquemos otras fechas" o, si el back falló, "Alojamientos"
     this.titulo = page.getByRole('heading', { level: 1 });
     this.botonReintentar = page.getByRole('button', { name: 'Reintentar' });
