@@ -18,6 +18,7 @@
         <script src="../../funcionalidades/estadias-modelo.js" defer></script>
         <script src="../../funcionalidades/agenda-operador.js" defer></script>
         <link rel="stylesheet" href="../../estilos/haylugar.css">
+        <link rel="stylesheet" href="../../estilos/agenda-compacta.css">
         <link rel="icon" href="../../imagenes/marca.svg" type="image/svg+xml">
         <script src="../../funcionalidades/interfaz.js" defer></script>
     </head>
@@ -41,10 +42,31 @@
                 <button id="reintentar-envio" type="button" class="boton boton-secundario">Reintentar envío</button>
             </section>
             <p id="cargando" aria-live="polite">Cargando tu agenda…</p>
-            <p id="agenda-vacia" data-testid="agenda-vacia" hidden>No tenés ingresos ni egresos próximos.</p>
+            <section id="controles-agenda" class="controles-agenda" aria-label="Filtrar agenda" hidden>
+                <div class="periodos-agenda" role="group" aria-label="Período">
+                    <button id="agenda-hoy" type="button" aria-pressed="false">Hoy</button>
+                    <button id="agenda-semana" type="button" aria-pressed="true">Próximos 7 días</button>
+                    <button id="agenda-todo" type="button" aria-pressed="false">Todos</button>
+                </div>
+                <div class="filtros-agenda">
+                    <label>Buscar huésped o alojamiento<input id="buscar-agenda" type="search" placeholder="Nombre o alojamiento" autocomplete="off"></label>
+                    <label>Movimiento<select id="tipo-agenda"><option value="todos">Ingresos y egresos</option><option value="ingreso">Ingresos</option><option value="egreso">Egresos</option></select></label>
+                    <label>Estado<select id="estado-agenda"><option value="pendientes">Por registrar</option><option value="registrados">Registrados</option><option value="todos">Todos</option></select></label>
+                </div>
+                <p id="resumen-agenda" role="status" tabindex="-1"></p>
+            </section>
+            <div id="agenda-vacia" data-testid="agenda-vacia" class="agenda-vacia" hidden>
+                <p id="texto-agenda-vacia">No tenés ingresos ni egresos próximos.</p>
+                <button id="limpiar-agenda" type="button" class="boton boton-secundario">Ver todos los movimientos</button>
+            </div>
 
             <!-- un elemento por día con movimientos: su título (h2) y sus ingresos y egresos -->
             <ol class="dias" id="dias" data-testid="agenda-dias" aria-label="Días con ingresos o egresos"></ol>
+            <nav id="paginacion-agenda" class="paginacion-agenda" aria-label="Páginas de la agenda" hidden>
+                <button id="agenda-anterior" class="boton boton-secundario" type="button">Anterior</button>
+                <span id="pagina-agenda"></span>
+                <button id="agenda-siguiente" class="boton boton-secundario" type="button">Siguiente</button>
+            </nav>
         </main>
         <dialog id="dialogo-movimiento" class="dialogo-movimiento" aria-labelledby="titulo-movimiento" aria-describedby="contexto-movimiento">
             <h2 id="titulo-movimiento">Registrar movimiento</h2>

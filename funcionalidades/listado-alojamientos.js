@@ -133,6 +133,7 @@ async function buscar() {
     resumen.textContent = "";
   };
   document.getElementById("vista-mapa").hidden = true;
+  document.getElementById("controles-resultados").hidden = true;
   vacio.hidden = true;
   lista.replaceChildren();
   if (!parametros.get("ingreso") || !parametros.get("egreso")) {
@@ -175,12 +176,22 @@ async function buscar() {
       return;
     }
     prepararMapaResultados(resultado.unidades, parametros);
-    lista.replaceChildren(
-      ...grupales.map((grupal) => crearTarjetaGrupal(grupal, parametros)),
-      ...resultado.unidades.map((unidad) => crearTarjeta(unidad, parametros)),
-    );
-    resumen.textContent =
-      "Precio final de toda la estadía · Ordenados de menor a mayor";
+    const opciones = [
+      ...grupales.map(dato => ({dato, crear: crearTarjetaGrupal})),
+      ...resultado.unidades.map(dato => ({dato, crear: crearTarjeta})),
+    ];
+    const orden = document.getElementById("orden-resultados");
+    const mostrar = () => {
+      const ordenadas = [...opciones].sort((a, b) => {
+        if (orden.value === "capacidad") return Number(b.dato.capacidad) - Number(a.dato.capacidad) || Number(a.dato.precio_total) - Number(b.dato.precio_total);
+        return (Number(a.dato.precio_total) - Number(b.dato.precio_total)) * (orden.value === "precio-desc" ? -1 : 1);
+      });
+      lista.replaceChildren(...ordenadas.map(o => o.crear(o.dato, parametros)));
+      resumen.textContent = `Precio final de toda la estadía · ${orden.options[orden.selectedIndex].text}`;
+    };
+    orden.onchange = mostrar;
+    document.getElementById("controles-resultados").hidden = false;
+    mostrar();
   } catch (error) {
     console.error("No se pudieron cargar los alojamientos:", error);
     titulo.textContent = "Alojamientos";

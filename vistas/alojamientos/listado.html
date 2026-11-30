@@ -164,6 +164,14 @@
       </details>
 
       <section aria-labelledby="titulo-resultados">
+        <div class="orden-resultados" id="controles-resultados" hidden>
+          <label for="orden-resultados">Ordenar alojamientos</label>
+          <select id="orden-resultados">
+            <option value="precio-asc">Menor precio total</option>
+            <option value="precio-desc">Mayor precio total</option>
+            <option value="capacidad">Mayor capacidad</option>
+          </select>
+        </div>
         <p id="resumen-busqueda" role="status" data-testid="resumen-busqueda"></p>
         <details id="vista-mapa" hidden>
           <summary>Ver alojamientos en el mapa</summary>

@@ -476,9 +476,12 @@ function tarjetaDeReserva(reserva) {
   mostrarExpirada(reserva, cuerpo);
   mostrarPagoDeReserva(reserva, cuerpo, datos);
   mostrarExtensiones(reserva, cuerpo);
-  mostrarFormularioExtension(reserva, cuerpo);
+  const acciones = document.createElement('div');
+  acciones.className = 'acciones-reserva';
+  mostrarFormularioExtension(reserva, acciones);
   // una expirada nunca se va a alojar: no tiene sentido cargar sus huéspedes
-  if (reserva.estado !== "expirada") cuerpo.append(huespedes);
+  if (reserva.estado !== "expirada") acciones.append(huespedes);
+  cuerpo.append(acciones);
   cuerpo.append(detalles);
   tarjeta.append(cuerpo);
   item.append(tarjeta);
