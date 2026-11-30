@@ -2,11 +2,6 @@
 // el alta y la edición, las temporadas y los precios, la publicación, la búsqueda y el detalle.
 // Solo define constantes y funciones. Se incluye después de sesion.js (usa URL_BACK) y antes del JS de la página.
 
-// Cuenta de Cloudinary donde se suben las fotos de las unidades. No son datos secretos: el preset es
-// "sin firma" (Unsigned), pensado para subir desde el navegador, y solo acepta imágenes en la carpeta unidades.
-const CLOUDINARY_CUENTA = "ynclnyuh";
-const CLOUDINARY_PRESET = "Alojamiento-temporario-unidades";
-
 // El ?id= de la URL como número (configurar-unidad.html?id=5 → 5), o null si falta o no es un entero positivo.
 function idUnidadDeLaUrl() {
   const id = Number(new URLSearchParams(window.location.search).get("id"));
