@@ -16,6 +16,7 @@ function validarVistaCambio(vista, pedido) {
       vista.nuevo?.ingreso !== pedido.ingreso || vista.nuevo?.egreso !== pedido.egreso ||
       !['extender', 'reducir', 'correr'].includes(vista.tipo) ||
       ![vista.nuevo.importe_total, vista.a_pagar_ahora, vista.retencion, vista.devolucion, vista.saldo_nuevo].every(monto) ||
+      Number(vista.devolucion) !== 0 ||
       typeof vista.se_paga_ahora !== 'boolean' || vista.se_paga_ahora !== (Number(vista.a_pagar_ahora) > 0)) {
     throw new Error('No pudimos verificar la cotización para esas fechas.');
   }
@@ -35,7 +36,7 @@ function resultadoCambioFechas(codigo, datos, reservaId) {
     return { pagoId: String(pagoId) };
   }
   if (codigo === 200 && datos?.cambio?.estado === 'aplicado') {
-    return { aplicado: true, devolucionPendiente: Boolean(datos.devolucion && datos.devolucion.estado !== 'confirmada') };
+    return { aplicado: true };
   }
   throw new Error('No pudimos verificar el resultado del cambio.');
 }
@@ -63,7 +64,7 @@ function formularioCambioFechas(reserva) {
       ' · Total nuevo: ' + formatearPrecio(vista.nuevo.importe_total) +
       ' · A pagar ahora: ' + formatearPrecio(vista.a_pagar_ahora) +
       ' · Saldo nuevo: ' + formatearPrecio(vista.saldo_nuevo) +
-      ' · Retención: ' + formatearPrecio(vista.retencion) + ' · A devolver: ' + formatearPrecio(vista.devolucion) +
+      ' · Retención: ' + formatearPrecio(vista.retencion) +
       (vista.nuevo.fecha_cobro ? ' · Fecha de cobro: ' + formatearFecha(vista.nuevo.fecha_cobro) : '');
     confirmar.textContent = vista.se_paga_ahora ? 'Confirmar y pasar al pago' : 'Confirmar cambio';
     confirmar.hidden = false;
@@ -109,7 +110,7 @@ function formularioCambioFechas(reserva) {
       if (resultado.pagoId) {
         window.location.assign('pagar.html?tipo=sena&reserva_id=' + encodeURIComponent(resultado.pagoId));
       } else {
-        estado.textContent = 'Cambio aplicado.' + (resultado.devolucionPendiente ? ' La devolución está pendiente de confirmación.' : '');
+        estado.textContent = 'Cambio aplicado. Las nuevas fechas ya están confirmadas.';
         confirmar.hidden = true;
         ofrecerActualizacion();
       }

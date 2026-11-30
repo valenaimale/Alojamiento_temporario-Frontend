@@ -6,10 +6,10 @@ const pedido = { reserva_id: 2, ingreso: '2026-12-04', egreso: '2026-12-09' };
 function cotizacion() {
   return { reserva_id: 2, tipo: 'reducir',
     nuevo: { ingreso: pedido.ingreso, egreso: pedido.egreso, importe_total: '100.00', fecha_cobro: '2026-12-01' },
-    a_pagar_ahora: '0.00', retencion: '30.50', devolucion: '40.00', saldo_nuevo: '0.00', se_paga_ahora: false };
+    a_pagar_ahora: '0.00', retencion: '30.50', devolucion: '0.00', saldo_nuevo: '0.00', se_paga_ahora: false };
 }
 
-test('acepta reducción con retención y devolución del contrato publicado', () => {
+test('acepta reducción con retención y sin devolución según la decisión 81', () => {
   // Arrange / Act / Assert.
   assert.equal(validarVistaCambio(cotizacion(), pedido).retencion, '30.50');
 });
@@ -57,9 +57,16 @@ test('el pago adicional exige 201, estado pendiente e ID vinculado seguro', () =
   assert.throws(() => resultadoCambioFechas(200, respuesta, 2));
 });
 
-test('un cambio aplicado no presenta la devolución pendiente como completada', () => {
+test('un cambio aplicado confirma las fechas sin prometer una devolución', () => {
   // Arrange / Act / Assert.
-  assert.deepEqual(resultadoCambioFechas(200, { cambio: { estado: 'aplicado' }, devolucion: null }, 2), { aplicado: true, devolucionPendiente: false });
-  assert.equal(resultadoCambioFechas(200, { cambio: { estado: 'aplicado' }, devolucion: { estado: 'pendiente' } }, 2).devolucionPendiente, true);
+  assert.deepEqual(resultadoCambioFechas(200, { cambio: { estado: 'aplicado' }, devolucion: null }, 2), { aplicado: true });
   assert.throws(() => resultadoCambioFechas(200, { cambio: { estado: 'vencido' } }, 2));
+});
+
+// La especificación anterior permitía devoluciones; no debe habilitar confirmaciones con esa regla obsoleta.
+test('rechaza una cotización que promete devolver dinero por cambiar fechas', () => {
+  // Arrange.
+  const vista = { ...cotizacion(), devolucion: '40.00' };
+  // Act / Assert.
+  assert.throws(() => validarVistaCambio(vista, pedido), /verificar la cotización/);
 });

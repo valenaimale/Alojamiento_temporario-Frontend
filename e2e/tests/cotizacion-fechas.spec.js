@@ -1,4 +1,4 @@
-// Prueba de interfaz con respuestas simuladas del contrato propuesto para RF-27.
+// Prueba de interfaz con respuestas simuladas del contrato implementado para RF-27.
 const { test, expect } = require('../soporte/fixtures');
 const { PaginaInicioSesion } = require('../paginas/PaginaInicioSesion');
 const { PaginaMisReservas } = require('../paginas/PaginaMisReservas');
@@ -6,7 +6,7 @@ const { PaginaPago } = require('../paginas/PaginaPago');
 const { URL_BACK } = require('../soporte/entorno');
 const { diasDesdeHoy } = require('../soporte/datos');
 
-// Prepara una estadía de seis noches para probar las variantes del contrato propuesto.
+// Prepara una estadía de seis noches para probar las variantes del contrato publicado.
 // El inicio de sesión y la lectura de reservas pasan por el back de prueba.
 async function prepararCambio(page, importes, alConfirmar, grupo = null, opciones = {}) {
   const reservas = new PaginaMisReservas(page);
@@ -22,7 +22,7 @@ async function prepararCambio(page, importes, alConfirmar, grupo = null, opcione
     });
     if (grupo) {
       reserva.grupo = grupo;
-      datos.reservas.push({...reserva, id: 849, alojamiento: {...reserva.alojamiento, nombre: 'Segunda unidad'}});
+      datos.reservas.push({...reserva, id: 849, cambio_pendiente: null, alojamiento: {...reserva.alojamiento, nombre: 'Segunda unidad'}});
     }
     await ruta.fulfill({response: respuesta, json: datos});
   });
@@ -43,22 +43,22 @@ async function prepararCambio(page, importes, alConfirmar, grupo = null, opcione
   return {reservas, id};
 }
 
-// La reducción muestra lo retenido y lo devuelto antes de enviar la cotización aceptada.
+// La reducción muestra retención y saldo antes de enviar la cotización aceptada; no genera devolución (#81).
 test('al reducir noches se revisa la retención antes de confirmar', async ({page}) => {
   // Arrange
   let confirmacion;
-  const {reservas, id} = await prepararCambio(page, {a_pagar_ahora: 0, retencion: 8000, devolucion: 12000}, ruta => {
+  const {reservas, id} = await prepararCambio(page, {a_pagar_ahora: 0, retencion: 8000, devolucion: 0, saldo_nuevo: 12000}, ruta => {
     confirmacion = ruta.request().postDataJSON();
-    return ruta.fulfill({json: {cambio: {estado: 'aplicado'}, devolucion: {estado: 'pendiente'}}});
+    return ruta.fulfill({json: {cambio: {estado: 'aplicado'}, devolucion: null}});
   });
 
   // Act
   await reservas.cotizarFechas(id, diasDesdeHoy(10), diasDesdeHoy(14));
-  await expect(reservas.resumenCambio(id)).toContainText(/Retención:.*8.000.*A devolver:.*12.000/);
+  await expect(reservas.resumenCambio(id)).toContainText(/Saldo nuevo:.*12.000.*Retención:.*8.000/);
   await reservas.confirmarCambioSinPago(id);
 
   // Assert
-  await expect(reservas.estadoCambio(id)).toContainText('La devolución está pendiente');
+  await expect(reservas.estadoCambio(id)).toContainText('Las nuevas fechas ya están confirmadas');
   await expect.poll(() => confirmacion).toEqual({reserva_id: id, ingreso: diasDesdeHoy(10), egreso: diasDesdeHoy(14)});
 });
 
@@ -109,7 +109,7 @@ test('si cambia la cotización exige revisión antes de enviar el cambio', async
   // Arrange.
   let enviados = 0;
   const {reservas, id} = await prepararCambio(page, consulta => ({
-    a_pagar_ahora: 0, retencion: consulta === 1 ? 8000 : 9000, devolucion: 12000,
+    a_pagar_ahora: 0, retencion: consulta === 1 ? 8000 : 9000, devolucion: 0,
   }), ruta => {
     enviados++;
     return ruta.fulfill({json: {cambio: {estado: 'aplicado'}}});
@@ -152,6 +152,23 @@ test('un cambio pendiente permite retomar su pago sin abrir otro formulario', as
   await expect(reservas.pagarCambio(id)).toHaveAttribute('href', 'pagar.html?tipo=sena&reserva_id=850');
   await expect(reservas.tarjeta(id)).toContainText('Tus fechas actuales se mantienen');
   await expect(reservas.controlCambio(id)).toHaveCount(0);
+  await expect(reservas.accionPago(id)).toHaveCount(0);
+});
+
+// Una sola unidad con cambio pendiente impide pagar el saldo conjunto; sigue accesible el pago del cambio.
+test('el grupo bloquea su saldo mientras una unidad tiene un cambio pendiente', async ({page}) => {
+  // Arrange.
+  const grupo = {id: 301, titulo: 'Complejo con cambio pendiente'};
+  const {reservas, id} = await prepararCambio(page, {}, () => {}, grupo, {
+    puede_cambiar_fechas: false, puede_pagar_saldo: true, saldo: '50000.00',
+    cambio_pendiente: {id: 92, ingreso: diasDesdeHoy(11), egreso: diasDesdeHoy(17), reserva_pago_id: 850, a_pagar: '50000.00'},
+  });
+  // Act.
+  await reservas.abrir();
+  // Assert.
+  await expect(reservas.grupo(grupo.id)).toContainText('Pago del cambio de fechas pendiente');
+  await expect(reservas.accionPagoDelGrupo(grupo.id)).toHaveCount(0);
+  await expect(reservas.pagarCambio(id)).toBeVisible();
 });
 
 test('el formulario respeta el permiso explícito del servidor', async ({page}) => {

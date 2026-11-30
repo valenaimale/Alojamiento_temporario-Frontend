@@ -42,6 +42,17 @@ En Windows con PowerShell, una variable se pone así: `$env:E2E_BACK_DIR = "C:\r
 
 En el CI (`.github/workflows/ci.yml`, job "Tests de punta a punta") corren en cada push y en cada PR. El reporte queda como artefacto `reporte-playwright` en el resumen de la ejecución.
 
+### Cambio de fechas (RF-27)
+
+`npx playwright test modificar-fechas cotizacion-fechas` cubre los tres tipos de cambio y sus errores. Requiere el backend que implementa `GET/POST /reservas/cambio-fechas` (PR 66 del backend); el CI continúa probando contra `main`, por lo que ese backend debe integrarse primero.
+
+- `modificar-fechas.spec.js`: cuatro flujos contra PHP y MySQL reales, con pagos simulados: extender y pagar la diferencia, reducir con retención y menor saldo, mover las fechas sin pago adicional y rechazar una reducción por debajo del importe ya pagado.
+- `cotizacion-fechas.spec.js`: respuestas controladas para verificar confirmación de importes, cambios de cotización, pérdida de conexión después del POST, pago vinculado de una unidad grupal, permisos y bloqueo del saldo individual/grupal mientras hay un cambio pendiente.
+- Decisión 81 del backend: el cambio de fechas no devuelve dinero. Una reducción admisible descuenta del saldo pendiente; no se presenta como devolución.
+- El pago vinculado se muestra dentro de la reserva original. Se vuelve a cotizar en el backend antes de pagar y no hereda el grupo ni sus pagos.
+
+Cada caso real crea su propia reserva en fechas distintas. Esta suite no verifica entrega de correos ni transacciones reales de MetaMask: esas pruebas corresponden a sus integraciones específicas.
+
 ## Cómo está armado
 
 ```text

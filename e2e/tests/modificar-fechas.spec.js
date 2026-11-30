@@ -1,4 +1,4 @@
-// Extensión previa al ingreso con pago de la diferencia. Requiere el backend de RF-27.
+// RF-27 contra el backend real: extender, reducir, correr y rechazar cambios incompatibles con lo pagado.
 const { test, expect } = require('../soporte/fixtures');
 const { PaginaInicioSesion } = require('../paginas/PaginaInicioSesion');
 const { PaginaListado } = require('../paginas/PaginaListado');
@@ -44,4 +44,75 @@ test('el huésped extiende antes del ingreso y paga una noche adicional', async 
   await expect(reservas.tarjeta(vinculada)).toHaveCount(0);
   await reservas.abrirCambio(original);
   await expect(reservas.egresoCambio(original)).toHaveValue(diasDesdeHoy(inicio + 3));
+});
+
+// Prepara una reserva propia, con fechas exclusivas de cada caso y seña pagada, sin simular endpoints.
+async function reservarLoft(page, inicio, noches, pagoCompleto = false) {
+  const listado = new PaginaListado(page);
+  const pago = new PaginaPago(page);
+  const reservas = new PaginaMisReservas(page);
+  await new PaginaInicioSesion(page).ingresarComo('huesped');
+  await listado.abrir({ingreso: diasDesdeHoy(inicio), egreso: diasDesdeHoy(inicio + noches)});
+  await listado.abrirAlojamiento(UNIDADES.loft.nombre);
+  await new PaginaDetalle(page).reservar();
+  await expect(pago.montoPesos).toBeVisible();
+  const id = pago.reservaId();
+  await pago.pagarSimulado();
+  await reservas.abrir();
+  if (pagoCompleto) {
+    await reservas.irAPagar(id);
+    await pago.pagarSimulado();
+    await reservas.abrir();
+  }
+  return {reservas, id};
+}
+
+// Liberar una noche conserva la seña pagada, aplica la retención y reduce el saldo.
+test('reducir una estadía descuenta del saldo y conserva la retención', async ({page}, info) => {
+  // Arrange.
+  const inicio = 130 + info.retry * 5;
+  const {reservas, id} = await reservarLoft(page, inicio, 4);
+  // Act.
+  await reservas.cotizarFechas(id, diasDesdeHoy(inicio), diasDesdeHoy(inicio + 3));
+  await expect(reservas.resumenCambio(id)).toContainText(/Saldo nuevo:.*192.100.*Retención:.*5.100/);
+  await reservas.confirmarCambioSinPago(id);
+  // Assert.
+  await expect(reservas.estadoCambio(id)).toContainText('Cambio aplicado');
+  await reservas.actualizarCambio(id).click();
+  await expect(reservas.estadoPago(id)).toContainText('Saldo pendiente');
+  await reservas.abrirCambio(id);
+  await expect(reservas.egresoCambio(id)).toHaveValue(diasDesdeHoy(inicio + 3));
+});
+
+// Mover las mismas noches con precio igual aplica directamente, sin crear una reserva de pago.
+test('correr una estadía actualiza ingreso y egreso sin pago adicional', async ({page}, info) => {
+  // Arrange.
+  const inicio = 145 + info.retry * 7;
+  const {reservas, id} = await reservarLoft(page, inicio, 3);
+  // Act.
+  await reservas.cotizarFechas(id, diasDesdeHoy(inicio + 2), diasDesdeHoy(inicio + 5));
+  await expect(reservas.resumenCambio(id)).toContainText(/A pagar ahora:.*0,00.*Saldo nuevo:.*204.000/);
+  await reservas.confirmarCambioSinPago(id);
+  // Assert.
+  await expect(reservas.estadoCambio(id)).toContainText('Cambio aplicado');
+  await reservas.actualizarCambio(id).click();
+  await expect(reservas.pagarCambio(id)).toHaveCount(0);
+  await reservas.abrirCambio(id);
+  await expect(reservas.ingresoCambio(id)).toHaveValue(diasDesdeHoy(inicio + 2));
+  await expect(reservas.egresoCambio(id)).toHaveValue(diasDesdeHoy(inicio + 5));
+});
+
+// La decisión 81 impide bajar el total por debajo de lo ya pagado; las fechas originales se conservan.
+test('rechaza una reducción que requeriría devolver dinero ya pagado', async ({page}, info) => {
+  // Arrange.
+  const inicio = 165 + info.retry * 5;
+  const {reservas, id} = await reservarLoft(page, inicio, 3, true);
+  // Act.
+  await reservas.cotizarFechas(id, diasDesdeHoy(inicio), diasDesdeHoy(inicio + 2));
+  // Assert.
+  await expect(reservas.estadoCambio(id)).toContainText('el cambio no puede bajar el total por debajo de lo pagado');
+  await expect(reservas.botonConfirmarCambio(id)).toBeHidden();
+  await reservas.abrir();
+  await reservas.abrirCambio(id);
+  await expect(reservas.egresoCambio(id)).toHaveValue(diasDesdeHoy(inicio + 3));
 });

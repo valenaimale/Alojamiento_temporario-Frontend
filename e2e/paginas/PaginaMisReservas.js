@@ -43,7 +43,10 @@ class PaginaMisReservas {
 
   async abrirCambio(id) { await this.tarjeta(id).getByText('Modificar fechas', {exact: true}).click(); }
   egresoCambio(id) { return this.tarjeta(id).getByLabel('Nuevo egreso'); }
-  estadoCambio(id) { return this.tarjeta(id).locator('.cambio-fechas [role="status"]'); }
+  ingresoCambio(id) { return this.tarjeta(id).getByLabel('Nuevo ingreso'); }
+  estadoCambio(id) { return this.tarjeta(id).getByTestId('estado-cambio-fechas'); }
+  accionPago(id) { return this.tarjeta(id).getByTestId('accion-pago-reserva'); }
+  accionPagoDelGrupo(id) { return this.grupo(id).getByTestId('accion-pago-grupo'); }
   controlCambio(id) { return this.tarjeta(id).getByText('Modificar fechas', {exact: true}); }
   pagarCambio(id) { return this.tarjeta(id).getByRole('link', {name: 'Pagar el cambio'}); }
   actualizarCambio(id) { return this.tarjeta(id).getByRole('link', {name: 'Actualizar Mis reservas'}); }

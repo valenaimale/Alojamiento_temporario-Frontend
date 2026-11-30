@@ -103,6 +103,10 @@ const LiquidacionesModelo = (() => {
       texto: "Extensión",
       ayuda: "Son las noches extra que el huésped agregó a una estadía en curso.",
     },
+    cambio_de_fechas: {
+      texto: "Cambio de fechas",
+      ayuda: "Es el pago adicional por un cambio de fechas previo al ingreso. Se liquida cuando el huésped ingresa a la reserva original.",
+    },
   };
 
   // Cómo mostrar el motivo de una liquidación: { clave, texto, ayuda }.
@@ -112,6 +116,9 @@ const LiquidacionesModelo = (() => {
   function motivo(liquidacion) {
     const clave = liquidacion.motivo;
     const base = MOTIVOS[clave] ?? { texto: clave, ayuda: "" };
+    if (clave === "cambio_de_fechas" && liquidacion.reserva?.cambio_de_reserva_id != null) {
+      return { clave, ...base, texto: `Cambio de fechas de la reserva n.º ${liquidacion.reserva.cambio_de_reserva_id}` };
+    }
     const original = liquidacion.reserva?.extiende_reserva_id ?? null;
     if (!esExtension(liquidacion) || original === null) {
       return { clave, ...base };

@@ -50,12 +50,13 @@
     <template id="formulario-cambio-fechas">
       <details class="opciones-reserva cambio-fechas">
         <summary>Modificar fechas</summary>
+        <p>Podés extender, reducir o mover tu estadía antes del ingreso. Si el total baja, se descuenta del saldo pendiente; el cambio no devuelve dinero ya pagado.</p>
         <form>
           <label>Nuevo ingreso <input name="ingreso" type="date" required></label>
           <label>Nuevo egreso <input name="egreso" type="date" required></label>
           <button class="boton boton-secundario" type="submit">Consultar diferencia</button>
         </form>
-        <p role="status"></p>
+        <p role="status" data-testid="estado-cambio-fechas"></p>
         <button class="boton boton-primario" type="button" hidden>Confirmar cambio</button>
       </details>
     </template>
