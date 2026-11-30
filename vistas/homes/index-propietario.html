@@ -67,7 +67,17 @@
             >Dar de alta mi primera unidad</a
           >
         </p>
+        <div id="controles-unidades" hidden>
+          <p id="resumen-unidades" class="resumen-cartera"></p>
+          <div class="filtros-unidades">
+            <label>Buscar alojamiento o localidad<input id="buscar-unidades" type="search" placeholder="Nombre o destino" /></label>
+            <label>Publicación<select id="estado-unidades"><option value="todos">Todos los estados</option><option value="publicada">Publicadas</option><option value="borrador">Sin publicar</option><option value="pausada">Pausadas</option></select></label>
+          </div>
+          <p id="cantidad-unidades" role="status" tabindex="-1"></p>
+        </div>
         <ul id="lista-unidades" class="lista-hospedajes"></ul>
+        <p id="sin-coincidencias-unidades" hidden>No hay alojamientos con estos filtros. <button id="limpiar-unidades" type="button" class="boton-texto">Limpiar filtros</button></p>
+        <nav id="paginas-unidades" class="paginas-unidades" aria-label="Páginas de alojamientos" hidden><button id="unidades-anterior" class="boton" type="button">Anterior</button><span id="pagina-unidades"></span><button id="unidades-siguiente" class="boton" type="button">Siguiente</button></nav>
       </section>
     </main>
 

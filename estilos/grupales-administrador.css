@@ -98,3 +98,6 @@
 .unidades-de-grupal .no-vigente {
   color: var(--color-text-muted);
 }
+.editor-grupal { margin: 24px 0; }
+.editor-grupal > summary { padding: 12px 0; color: var(--color-primary-dark); font-weight: 600; cursor: pointer; }
+.editor-grupal[open] > summary { margin-bottom: 12px; }

@@ -55,8 +55,17 @@ main {
   border-radius: var(--radius-md);
   padding: 20px;
   display: grid;
-  gap: 16px;
+  gap: 12px;
 }
+.desglose-liquidacion summary { cursor: pointer; color: var(--color-primary-dark); padding: 8px 0; }
+.desglose-liquidacion[open] summary { margin-bottom: 8px; }
+.filtros-liquidaciones { display: grid; grid-template-columns: minmax(0, 1fr) 230px; gap: 16px; margin-bottom: 12px; }
+.filtros-liquidaciones label { display: grid; gap: 6px; font-size: .85rem; font-weight: 600; }
+.filtros-liquidaciones input, .filtros-liquidaciones select { width: 100%; min-width: 0; }
+#cantidad-liquidaciones { color: var(--color-text-muted); font-size: .88rem; }
+#cantidad-liquidaciones:empty { display: none; }
+.paginas-liquidaciones { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 24px; }
+@media (max-width: 600px) { .filtros-liquidaciones { grid-template-columns: 1fr; } }
 .tarjeta-liquidacion h2 {
   margin: 0;
   font-size: 1.1rem;

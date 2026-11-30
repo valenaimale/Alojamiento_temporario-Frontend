@@ -127,6 +127,7 @@ function tarjetaDeGrupal(grupal) {
 
 // Carga una grupal en el formulario para editarla
 function empezarEdicion(grupal) {
+  document.getElementById('editor-grupal').open = true;
   formulario.elements.id.value = String(grupal.id);
   formulario.elements.titulo.value = grupal.titulo;
   const elegidas = grupal.unidades.filter(u => u.vigente).map(u => String(u.id));
@@ -145,6 +146,8 @@ function terminarEdicion() {
   document.getElementById('boton-guardar').textContent = 'Crear reserva grupal';
   document.getElementById('boton-cancelar-edicion').hidden = true;
   document.getElementById('error-formulario').textContent = '';
+  document.getElementById('editor-grupal').open = false;
+  document.querySelector('#editor-grupal > summary').focus();
 }
 
 // Crea o edita la grupal del formulario

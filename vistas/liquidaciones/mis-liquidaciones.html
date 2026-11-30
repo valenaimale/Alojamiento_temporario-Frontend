@@ -59,6 +59,12 @@
       <section id="aviso-billetera" class="aviso-billetera" role="alert" hidden></section>
 
       <dl class="resumen-liquidaciones" id="resumen-liquidaciones" hidden></dl>
+      <section id="filtros-liquidaciones" class="filtros-liquidaciones" aria-label="Filtrar liquidaciones" hidden>
+        <label>Buscar alojamiento o huésped<input type="search" id="buscar-liquidaciones" placeholder="Nombre o alojamiento" autocomplete="off"></label>
+        <label>Estado<select id="estado-liquidaciones"><option value="todos">Todos los estados</option><option value="pendiente">Pendientes</option><option value="pagada">Pagadas</option><option value="retenida_por_deuda">Retenidas por deuda</option></select></label>
+      </section>
+      <p id="cantidad-liquidaciones" role="status" tabindex="-1"></p>
+      <p id="sin-coincidencias" hidden>No hay liquidaciones con esos filtros. Probá otro nombre o estado.</p>
 
       <section id="sin-liquidaciones" class="estado-vacio" hidden>
         <h2>Todavía no hay liquidaciones</h2>
@@ -76,6 +82,9 @@
       </button>
 
       <ul class="liquidaciones" id="lista-liquidaciones" aria-labelledby="titulo"></ul>
+      <nav id="paginas-liquidaciones" class="paginas-liquidaciones" aria-label="Páginas de liquidaciones" hidden>
+        <button id="liquidaciones-anterior" type="button" class="boton">Anterior</button><span id="pagina-liquidaciones"></span><button id="liquidaciones-siguiente" type="button" class="boton">Siguiente</button>
+      </nav>
     </main>
   </body>
 </html>

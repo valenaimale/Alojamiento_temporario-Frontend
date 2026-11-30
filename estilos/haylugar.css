@@ -1239,9 +1239,9 @@
 }
 .pagina-reservas .reserva {
   display: grid;
-  grid-template-columns: 260px minmax(0, 1fr);
-  gap: 28px;
-  padding: 24px 0 28px;
+  grid-template-columns: 180px minmax(0, 1fr);
+  gap: 24px;
+  padding: 20px 0 24px;
   border: 0;
   border-bottom: 1px solid var(--color-border);
   border-radius: 0;
@@ -1318,6 +1318,23 @@
 }
 .opciones-reserva .ayuda {
   margin-bottom: 16px;
+}
+.acciones-reserva { display: flex; flex-wrap: wrap; align-items: start; gap: 8px; width: 100%; }
+.acciones-reserva:empty { display: none; }
+.pagina-reservas .acciones-reserva > form { flex: 0 0 100%; order: 1; max-width: none; padding: 20px; background: var(--color-primary-light, #e8f3ed); border-radius: 10px; }
+.pagina-reservas .acciones-reserva > form:not([hidden]) { display: grid; grid-template-columns: 160px max-content; align-items: end; gap: 14px 20px; }
+.pagina-reservas .acciones-reserva > form > p, .pagina-reservas .acciones-reserva > form > button[type="button"] { grid-column: 1 / -1; }
+.pagina-reservas .acciones-reserva > form > p:empty { display: none; }
+.pagina-reservas .acciones-reserva > form > button { width: auto; justify-self: start; }
+@media (max-width: 600px) {
+  .pagina-reservas .acciones-reserva > form:not([hidden]) { grid-template-columns: minmax(0, 1fr); padding: 16px; }
+}
+@media (min-width: 1100px) {
+  .pagina-reservas main { max-width: 1240px; }
+  .pagina-reservas .reserva > .cuerpo-reserva { display: grid; grid-template-columns: minmax(0, 1fr) minmax(240px, .85fr); align-items: start; gap: 8px 24px; }
+  .cuerpo-reserva > * { grid-column: 1; }
+  .pagina-reservas .cuerpo-reserva > .pago-reserva { grid-column: 2; grid-row: 1 / span 6; border-top: 0; border-left: 1px solid var(--color-border); padding: 0 0 0 24px; }
+  .cuerpo-reserva > .acciones-reserva, .cuerpo-reserva > .opciones-reserva { grid-column: 1 / -1; }
 }
 .vacio-reservas {
   padding: 48px 0;
@@ -1396,3 +1413,58 @@ main p a:not(.boton) {
   text-decoration: underline;
   text-underline-offset: 0.15em;
 }
+
+/* Revisión final: comparar opciones y administrar una cartera con menos scroll. */
+.catalogo .orden-resultados { float: right; display: flex; align-items: center; gap: 12px; margin: -3px 0 20px 20px; }
+.catalogo .orden-resultados label { margin: 0; color: var(--color-text-muted); font-size: .85rem; }
+.catalogo .orden-resultados select { width: auto; min-width: 200px; padding: 10px 14px; }
+.catalogo .resultados { clear: both; }
+.catalogo .resultados .tarjeta img { aspect-ratio: 1.65; object-fit: cover; }
+.propiedades .resumen-cartera { margin: 16px 0 20px; color: var(--color-primary-dark); font-weight: 600; }
+.filtros-unidades { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 20px; margin-bottom: 14px; }
+.filtros-unidades label { font-size: .86rem; }
+#cantidad-unidades { color: var(--color-text-muted); font-size: .88rem; margin-bottom: 20px; }
+.paginas-unidades { display: flex; align-items: center; justify-content: center; gap: 20px; margin: 28px 0; }
+.propiedades #lista-unidades { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+.propiedades #lista-unidades .tarjeta { display: grid; grid-template-columns: 128px minmax(0, 1fr); gap: 8px 20px; padding: 20px; border: 1px solid var(--color-border); border-radius: 14px; align-content: start; }
+.propiedades #lista-unidades .tarjeta > img, .propiedades #lista-unidades .tarjeta > .sin-fotos { grid-column: 1; grid-row: 1 / span 4; width: 128px; height: 120px; margin: 0; border-radius: 9px; object-fit: cover; }
+.propiedades #lista-unidades .tarjeta > header { grid-column: 2; grid-row: 1; }
+.propiedades #lista-unidades .tarjeta > .ubicacion { grid-column: 2; grid-row: 2; }
+.propiedades #lista-unidades .tarjeta > dl, .propiedades #lista-unidades .tarjeta > .no-disponible { grid-column: 2; }
+.propiedades #lista-unidades .tarjeta > .faltantes, .propiedades #lista-unidades .tarjeta > .acciones-tarjeta { grid-column: 1 / -1; }
+.propiedades #lista-unidades .acciones-tarjeta { margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--color-border); }
+.atajos-alojamiento { display: flex; align-items: center; gap: 26px; margin: 22px 0; border-bottom: 1px solid var(--color-border); padding-bottom: 16px; }
+.atajos-alojamiento a { color: var(--color-text-muted); font-size: .9rem; font-weight: 600; }
+.atajos-alojamiento .atajo-reservar { margin-left: auto; color: var(--color-primary-dark); text-decoration: underline; text-underline-offset: 4px; }
+.detalle h2[id] { scroll-margin-top: 24px; }
+.detalle .galeria { grid-auto-rows: 145px; }
+.detalle .galeria:has(li:only-child), .detalle .galeria:has(li:only-child) img { max-height: 280px; height: 280px; }
+.resumen-alojamiento .resumen-publicacion { padding: 12px 0 22px; margin-bottom: 24px; }
+.resumen-alojamiento .secciones { gap: 0 32px; }
+.resumen-alojamiento .secciones li { padding: 18px 0; }
+.resumen-alojamiento .secciones a { display: flex; align-items: center; gap: 12px; }
+.resumen-alojamiento .secciones a span { margin-left: auto; }
+.resumen-alojamiento .secciones a::before { content: ''; width: 24px; height: 24px; flex: 0 0 24px; background: center / contain no-repeat; }
+.resumen-alojamiento .secciones p { margin-top: 10px; padding-left: 36px; font-size: .9rem; }
+@media (max-width: 850px) {
+  .propiedades #lista-unidades { grid-template-columns: 1fr; }
+  .catalogo .orden-resultados { float: none; margin: 0 0 18px; justify-content: space-between; }
+  .filtros-unidades { grid-template-columns: 1fr; gap: 12px; }
+}
+@media (max-width: 600px) {
+  .atajos-alojamiento { gap: 16px; flex-wrap: wrap; }
+  .atajos-alojamiento .atajo-reservar { width: 100%; margin-left: 0; }
+  .detalle .galeria:has(li:only-child), .detalle .galeria:has(li:only-child) img { max-height: 220px; height: 220px; }
+  .propiedades #lista-unidades .tarjeta { grid-template-columns: 88px minmax(0, 1fr); padding: 16px; gap: 8px 14px; }
+  .propiedades #lista-unidades .tarjeta > img, .propiedades #lista-unidades .tarjeta > .sin-fotos { width: 88px; height: 88px; }
+  .propiedades #lista-unidades .tarjeta > dl { grid-column: 1 / -1; }
+  .catalogo .orden-resultados { align-items: start; flex-direction: column; gap: 6px; }
+  .catalogo .orden-resultados select { width: 100%; }
+}
+
+.resumen-alojamiento .secciones a[href*="libro-huespedes"]::before { background-image: url("../imagenes/iconos/book-user.svg"); }
+.resumen-alojamiento .secciones a[href*="datos-unidad"]::before { background-image: url("../imagenes/iconos/images.svg"); }
+.resumen-alojamiento .secciones a[href*="gestion-unidad"]::before { background-image: url("../imagenes/iconos/users.svg"); }
+.resumen-alojamiento .secciones a[href*="temporadas-unidad"]::before { background-image: url("../imagenes/iconos/calendar-days.svg"); }
+.resumen-alojamiento .secciones a[href*="politica-unidad"]::before { background-image: url("../imagenes/iconos/shield-check.svg"); }
+.resumen-alojamiento .secciones a[href*="descuentos-unidad"]::before { background-image: url("../imagenes/iconos/percent.svg"); }
