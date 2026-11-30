@@ -472,6 +472,7 @@ function tarjetaDeReserva(reserva) {
     cuerpo.append(aviso);
   }
   mostrarCancelacion(reserva, cuerpo);
+  mostrarCambioDeFechas(reserva, cuerpo);
   mostrarExpirada(reserva, cuerpo);
   mostrarPagoDeReserva(reserva, cuerpo, datos);
   mostrarExtensiones(reserva, cuerpo);

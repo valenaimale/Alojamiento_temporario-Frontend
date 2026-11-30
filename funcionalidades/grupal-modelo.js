@@ -62,13 +62,15 @@ const GrupalModelo = (() => {
     const primera = reservas[0];
     const conSaldo = confirmadas.filter(reserva => reserva.saldo != null);
     const fechasDeCobro = conSaldo.map(reserva => reserva.fecha_cobro).filter(Boolean).sort();
+    const cambioPendiente = confirmadas.find(reserva => reserva.cambio_pendiente)?.cambio_pendiente ?? null;
     return {
       id: `grupo-${grupo.id}`,
       grupo,
       estado: pendientes.length ? pendientes[0].estado : confirmadas.length ? 'confirmada' : primera.estado,
       vence_en: pendientes[0]?.vence_en ?? null,
       puede_pagar: pendientes.some(reserva => reserva.puede_pagar === true),
-      puede_pagar_saldo: confirmadas.some(reserva => reserva.puede_pagar_saldo === true),
+      puede_pagar_saldo: !cambioPendiente && confirmadas.some(reserva => reserva.puede_pagar_saldo === true),
+      cambio_pendiente: cambioPendiente,
       saldo: conSaldo.length ? sumar(conSaldo.map(reserva => reserva.saldo)) : null,
       fecha_cobro: fechasDeCobro[0] ?? null,
       pagos: reservas.flatMap(reserva => Array.isArray(reserva.pagos) ? reserva.pagos : []),

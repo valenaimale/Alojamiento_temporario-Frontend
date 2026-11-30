@@ -4,6 +4,19 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const M = require('../funcionalidades/grupal-modelo.js');
 
+// El grupo no puede abonar todo el saldo si una de sus unidades ya lo incluye en un cambio pendiente (#83).
+test('un cambio pendiente de una unidad bloquea el saldo del grupo', () => {
+  // Arrange.
+  const pendiente = {reserva_pago_id: 9};
+  const unidades = [reserva({cambio_pendiente: pendiente}), reserva({id: 2})];
+  // Act.
+  const resumen = M.resumen({id: 7}, unidades);
+  // Assert.
+  assert.equal(resumen.puede_pagar_saldo, false);
+  assert.deepEqual(resumen.cambio_pendiente, pendiente);
+  assert.equal(resumen.saldo, '560000.00');
+});
+
 // Las unidades que ofrece una grupal, como las devuelve GET /grupal
 function unidades() {
   return [

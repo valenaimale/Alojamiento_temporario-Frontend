@@ -237,6 +237,17 @@ test("una extension nombra la reserva que extiende y su periodo son las noches e
   assert.equal(M.tituloDelPeriodo(liquidacion), "Noches extra");
 });
 
+// El cobro de RF-27 debe identificar su reserva original y no confundirse con otra estadía.
+test("el cambio de fechas vincula la liquidación con la reserva original", () => {
+  // Arrange.
+  const liquidacion = {motivo: 'cambio_de_fechas', reserva: {id: 12, cambio_de_reserva_id: 7}};
+  // Act.
+  const motivo = M.motivo(liquidacion);
+  // Assert.
+  assert.equal(motivo.texto, 'Cambio de fechas de la reserva n.º 7');
+  assert.match(motivo.ayuda, /cuando el huésped ingresa/);
+});
+
 test("una extension sin la reserva original igual se entiende", () => {
   assert.equal(M.motivo({ motivo: "extension" }).texto, "Extensión");
   assert.equal(M.motivo({ motivo: "extension", reserva: { id: 12, extiende_reserva_id: null } }).texto, "Extensión");

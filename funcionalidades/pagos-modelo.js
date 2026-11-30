@@ -192,6 +192,10 @@ const PagosModelo = (() => {
       return estado(texto, null, null, 'estado-no-publicada');
     }
     const pagos = Array.isArray(reserva.pagos) ? reserva.pagos : [];
+    // RF-27 (#83): el pago del cambio ya incluye el saldo de la reserva original.
+    if (reserva.estado === 'confirmada' && reserva.cambio_pendiente) {
+      return estado('Pago del cambio de fechas pendiente');
+    }
     const confirmado = tipo => pagos.some(p => p.tipo === tipo && p.estado === 'confirmado');
     const enProceso = pagos.find(p => ['sena', 'saldo'].includes(p.tipo) && p.estado === 'pendiente' && HASH.test(p.tx_hash ?? ''));
     if (enProceso) return estado('Pago en proceso de confirmación', enProceso.tipo, 'Revisar pago');

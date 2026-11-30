@@ -115,6 +115,18 @@ test('permiso del servidor prevalece y saldo vence al terminar fecha argentina',
 });
 
 const cancelacion = cambios => ({reserva_id:42,estado:'confirmada',tramo:'mas_de_30',dias_hasta_cobro:45,porcentaje_retencion:'30.00',pagado:{sena:'42000.00',saldo:'168000.00'},retencion:'12600.00',devolucion:'197400.00',devolucion_wei:'1974000000000000',...cambios});
+
+// El pago del cambio incluye el saldo: no ofrecer otro pago aunque la respuesta conserve el permiso anterior.
+test('un cambio pendiente bloquea pagar el saldo original', () => {
+  // Arrange.
+  const reserva = {estado: 'confirmada', saldo: '500.00', puede_pagar_saldo: true, cambio_pendiente: {reserva_pago_id: 9}};
+  // Act.
+  const estado = modelo.estadoPagoReserva(reserva);
+  // Assert.
+  assert.equal(estado.tipo, null);
+  assert.equal(estado.accion, null);
+  assert.match(estado.texto, /cambio de fechas pendiente/);
+});
 test('cancelación conserva importes del backend y wei exacto; explica cada tramo y el saldo pago',()=>{
   // solo con la seña: se explica el tramo
   for(const [tramo,dias,texto] of [['mas_de_30',45,'más de 30'],['de_15_a_30',15,'entre 15 y 30'],['menos_de_15',-2,'ya pasó']]){

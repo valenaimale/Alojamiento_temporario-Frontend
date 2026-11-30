@@ -321,3 +321,66 @@ test('una reserva común sigue mostrando la seña',async()=>{
   assert.equal(p.get('fila-sena-reserva').hidden,false);
   assert.match(p.get('plazo-pago').textContent,/^Pagá la seña antes del/);
 });
+
+// RF-27: el backend embebe el cobro en cambio_pendiente y no lo lista como otra estadía.
+const originalConCambio = cambios => reserva({ id: 41, estado: 'confirmada', grupo: {id: 8},
+  pagos: [{tipo: 'sena', estado: 'confirmado', tx_hash: HASH, red: 31337}],
+  cambio_pendiente: { id: 90, reserva_pago_id: 42, ingreso: '2099-02-11', egreso: '2099-02-18',
+    a_pagar: '100000.00', vence_en: '2099-01-01T15:00:00Z', ...cambios } });
+
+test('el cambio pendiente anidado paga su ID sin heredar pagos ni grupo originales', async () => {
+  // Arrange.
+  const p = pagina({ reservas: [originalConCambio()], cotizacion: cotizacion({vence_en: '2099-01-01T15:00:00Z'}) });
+  // Act.
+  await p.cargarPaginaPago();
+  // Assert.
+  assert.equal(p.get('error-pago').textContent, '');
+  assert.equal(p.get('titulo-pago').textContent, 'Pagar el cambio de fechas');
+  assert.equal(p.get('concepto-pago').textContent, 'Cambio de fechas a pagar');
+  assert.equal(p.get('fila-sena-reserva').hidden, true);
+  assert.equal(p.get('numero-reserva').textContent, 'Cambio de fechas · Reserva 41');
+  assert.equal(p.estadoDelPago.reserva.grupo, undefined);
+  assert.equal(p.estadoDelPago.pendiente, null);
+  await p.pagarReserva();
+  assert.equal(JSON.parse(confirmaciones(p)[0].envio.body).reserva_id, '42');
+  assert.equal(p.estadoDelPago.completo, true);
+  assert.match(p.get('estado-pago').textContent, /Pago del cambio registrado/);
+});
+
+test('cambio pendiente vencido no cobra ni ofrece reservar otra estadía', async () => {
+  // Arrange / Act.
+  const p = pagina({reservas: [originalConCambio({vence_en: '2000-01-01T15:00:00Z'})]});
+  await p.cargarPaginaPago();
+  // Assert.
+  assert.match(p.get('error-pago').textContent, /vencido/);
+  assert.equal(p.get('boton-pagar').disabled, true);
+  assert.equal(p.get('volver-alojamiento').hidden, true);
+  assert.equal(cotizaciones(p).length, 0);
+});
+
+test('cambio pendiente incompleto o enlace de saldo nunca consulta un cobro', async () => {
+  // Arrange / Act / Assert.
+  for (const cambios of [{a_pagar: '-1'}, {a_pagar: ''}, {vence_en: null}, {ingreso: '2099-02-31'}, {egreso: '2099-02-10'}]) {
+    const p = pagina({reservas: [originalConCambio(cambios)]});
+    await p.cargarPaginaPago();
+    assert.match(p.get('error-pago').textContent, /No pudimos verificar/);
+    assert.equal(p.get('boton-pagar').disabled, true);
+    assert.equal(cotizaciones(p).length, 0);
+  }
+  const p = pagina({reservas: [originalConCambio()], search: '?reserva_id=42&tipo=saldo'});
+  await p.cargarPaginaPago();
+  assert.match(p.get('error-pago').textContent, /un solo pago/);
+  assert.equal(cotizaciones(p).length, 0);
+});
+
+test('el permiso del backend de pagos prevalece sobre el cambio pendiente embebido', async () => {
+  // Arrange.
+  const p = pagina({reservas: [originalConCambio()], pedir: ruta => ruta.startsWith('/pagos/sena?')
+    ? respuesta({error: 'Cambio no disponible para pagar'}, 409) : undefined});
+  // Act.
+  await p.cargarPaginaPago();
+  // Assert.
+  assert.equal(p.get('error-pago').textContent, 'Cambio no disponible para pagar');
+  assert.equal(p.get('boton-pagar').disabled, true);
+  assert.equal(confirmaciones(p).length, 0);
+});

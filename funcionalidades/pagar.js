@@ -17,7 +17,7 @@ function mostrarRegresoAlAlojamiento() {
   const vencida = reserva?.estado === 'expirada' || (reserva?.estado === 'pendiente' && expira !== null && expira <= Date.now());
   const id = PagosModelo.identificador(reserva?.alojamiento?.id);
   const enlace = elementoPago('volver-alojamiento');
-  enlace.hidden = !(estadoDelPago.tipo === 'sena' && vencida && id);
+  enlace.hidden = !(estadoDelPago.tipo === 'sena' && vencida && id && !reserva.cambio_de_reserva_id);
   if (!enlace.hidden) enlace.href = `../alojamientos/detalle.html?id=${id}`;
 }
 
@@ -105,6 +105,7 @@ function actualizarBotonPago() {
     : estadoDelPago.fallido ? 'Pagar de nuevo'
     : estadoDelPago.cotizacion?.simulado ? 'Pagar (simulado)'
     : estadoDelPago.tipo === 'saldo' ? 'Pagar el saldo'
+    : estadoDelPago.reserva?.cambio_de_reserva_id ? 'Pagar el cambio de fechas'
     : estadoDelPago.reserva?.extiende_reserva_id ? 'Pagar la extensión' : 'Pagar la seña';
 }
 
@@ -147,7 +148,7 @@ function fechaVisiblePago(fecha) {
 function mostrarResumenPago() {
   const reserva = estadoDelPago.reserva;
   elementoPago('contenido-pago').hidden = false;
-  elementoPago('numero-reserva').textContent = reserva.grupo
+  elementoPago('numero-reserva').textContent = reserva.cambio_de_reserva_id ? `Cambio de fechas · Reserva ${reserva.cambio_de_reserva_id}` : reserva.grupo
     ? `Reserva grupal · ${reserva.unidades.join(', ')}`
     : `Reserva ${reserva.id}`;
   elementoPago('nombre-alojamiento').textContent = reserva.alojamiento?.nombre || 'Tu alojamiento';
@@ -159,9 +160,9 @@ function mostrarResumenPago() {
   elementoPago('sena-reserva').textContent = formatearPrecio(reserva.importe_sena);
   // Una extensión se paga entera (sin seña ni saldo) y se liquida apenas se paga, porque el ingreso ya se registró (#70, #71)
   const esExtension = Boolean(reserva.extiende_reserva_id);
-  elementoPago('etiqueta-total-reserva').textContent = esExtension ? 'Total de la extensión' : 'Total de la estadía';
+  elementoPago('etiqueta-total-reserva').textContent = reserva.cambio_de_reserva_id ? 'Importe a pagar por el cambio' : esExtension ? 'Total de la extensión' : 'Total de la estadía';
   // Reservando con 5 días o menos se paga el total al reservar (#75 del back): no hay una seña aparte que mostrar
-  elementoPago('fila-sena-reserva').hidden = esExtension || esPagoTotal(reserva);
+  elementoPago('fila-sena-reserva').hidden = Boolean(reserva.cambio_de_reserva_id) || esExtension || esPagoTotal(reserva);
   elementoPago('destino-pago-guia').textContent = esExtension
     ? 'Como ya registraron tu ingreso, el pago le llega al propietario apenas se confirma.'
     : 'Tu plata queda guardada en el contrato hasta que registren tu ingreso.';
@@ -169,7 +170,7 @@ function mostrarResumenPago() {
 
 // Si la seña de la reserva es el total (reservó con 5 días o menos, #75 del back). Una extensión no cuenta: tiene su propio texto.
 function esPagoTotal(reserva) {
-  if (!reserva || reserva.extiende_reserva_id) return false;
+  if (!reserva || reserva.extiende_reserva_id || reserva.cambio_de_reserva_id) return false;
   const sena = Number(reserva.importe_sena);
   return Number.isFinite(sena) && sena > 0 && sena === Number(reserva.importe_total);
 }
@@ -180,7 +181,8 @@ function mostrarCotizacionPago() {
   elementoPago('cotizacion-pago').hidden = !pago;
   if (!pago) return;
   const esExtension = Boolean(estadoDelPago.reserva?.extiende_reserva_id);
-  elementoPago('concepto-pago').textContent = pago.tipo === 'saldo' ? 'Saldo a pagar' : esExtension ? 'Extensión a pagar'
+  const esCambio = Boolean(estadoDelPago.reserva?.cambio_de_reserva_id);
+  elementoPago('concepto-pago').textContent = esCambio ? 'Cambio de fechas a pagar' : pago.tipo === 'saldo' ? 'Saldo a pagar' : esExtension ? 'Extensión a pagar'
     : esPagoTotal(estadoDelPago.reserva) ? 'Total a pagar' : 'Seña a pagar';
   elementoPago('monto-pesos').textContent = formatearPrecio(pago.monto_pesos);
   elementoPago('monto-eth').textContent = `${PagosModelo.formatearEth(pago.monto_wei)} ETH de prueba`;
@@ -200,7 +202,7 @@ function mostrarCotizacionPago() {
       ? `El plazo del saldo venció el ${texto}: la reserva se cancela sola.`
       : pago.tipo === 'saldo'
         ? `Pagá el saldo hasta el ${texto}, a las 23:59 (hora argentina).`
-        : `${esExtension ? 'Pagá la extensión antes del' : 'Pagá la seña antes del'} ${texto}${soloFecha ? '.' : ' (hora argentina).'}`;
+        : `${esCambio ? 'Pagá el cambio antes del' : esExtension ? 'Pagá la extensión antes del' : 'Pagá la seña antes del'} ${texto}${soloFecha ? '.' : ' (hora argentina).'}`;
   }
   if (pago.tipo === 'sena') iniciarCuentaPago();
 }
@@ -216,7 +218,7 @@ function actualizarCuentaPago() {
     ? PagosModelo.tiempoRestante(reserva.vence_en) : null;
   nodo.hidden = !restante;
   if (!restante) return;
-  const que = reserva.extiende_reserva_id ? 'la extensión' : 'la seña';
+  const que = reserva.cambio_de_reserva_id ? 'el cambio de fechas' : reserva.extiende_reserva_id ? 'la extensión' : 'la seña';
   if (restante.ms > 0) {
     nodo.textContent = `Te quedan ${restante.texto} para pagar ${que}.`;
     return;
@@ -314,7 +316,9 @@ async function confirmarPagoEnviado() {
   estadoDelPago.completo = true;
   detenerConsultaPago();
   try { sessionStorage.removeItem(clavePagoPendiente()); } catch { /* El backend ya registró el pago. */ }
-  mostrarPasoPago(3, estadoDelPago.tipo === 'sena' ? 'Seña registrada. Tu reserva está confirmada.' : 'Saldo registrado. Tu pago está completo.');
+  mostrarPasoPago(3, estadoDelPago.reserva.cambio_de_reserva_id
+    ? 'Pago del cambio registrado. Revisá las fechas actualizadas en Mis reservas.'
+    : estadoDelPago.tipo === 'sena' ? 'Seña registrada. Tu reserva está confirmada.' : 'Saldo registrado. Tu pago está completo.');
   elementoPago('aviso-pago').textContent = resultado?.ok || 'Pago registrado correctamente.';
   elementoPago('ayuda-transaccion').textContent = estadoDelPago.pendiente.simulado ? 'Este identificador corresponde a la simulación; no existe una transacción en blockchain.' : 'Podés consultar el comprobante de la transacción en BaseScan.';
   elementoPago('volver-confirmado').hidden = false;
@@ -432,6 +436,31 @@ async function recuperarTransaccionPago(evento) {
 }
 
 // Autoriza al huésped y carga el resumen antes de ofrecer cualquier pago.
+// RF-27 oculta la reserva de cobro de la lista y la incluye en cambio_pendiente.
+// Solo reconstruimos el resumen; la autorización y el importe de la firma se vuelven a consultar al backend.
+function pagoDeCambioPendiente(original, id) {
+  const cambio = original.cambio_pendiente;
+  if (!cambio || String(cambio.reserva_pago_id) !== id) return null;
+  const fechaValida = valor => typeof valor === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(valor) &&
+    Number.isFinite(Date.parse(valor)) && new Date(valor).toISOString().slice(0, 10) === valor;
+  const monto = cambio.a_pagar;
+  const vence = PagosModelo.vencimiento(cambio.vence_en);
+  if (!PagosModelo.identificador(cambio.reserva_pago_id) || String(original.id) === id ||
+      !fechaValida(cambio.ingreso) || !fechaValida(cambio.egreso) || cambio.ingreso >= cambio.egreso ||
+      !['string', 'number'].includes(typeof monto) || !/^\d+(?:\.\d{1,2})?$/.test(String(monto)) ||
+      !Number.isFinite(Number(monto)) || Number(monto) <= 0 || vence === null || Number.isNaN(vence)) {
+    throw errorPantallaPago('No pudimos verificar el pago pendiente del cambio. Volvé a Mis reservas.');
+  }
+  return {
+    id: cambio.reserva_pago_id, cambio_de_reserva_id: original.id,
+    estado: 'pendiente', puede_pagar: true, vence_en: cambio.vence_en,
+    ingreso: cambio.ingreso, egreso: cambio.egreso,
+    noches: (Date.parse(cambio.egreso) - Date.parse(cambio.ingreso)) / 86400000,
+    personas: original.personas, alojamiento: original.alojamiento,
+    importe_total: monto, importe_sena: monto,
+  };
+}
+
 async function cargarPaginaPago() {
   if (estadoDelPago.ocupado) return;
   detenerConsultaPago();
@@ -475,6 +504,11 @@ async function cargarPaginaPago() {
     }
     if (!estadoDelPago.reserva && !grupoId) {
       for (const original of reservas) {
+        const cambio = pagoDeCambioPendiente(original, id);
+        if (cambio) {
+          estadoDelPago.reserva = cambio;
+          break;
+        }
         const extension = original.extensiones?.find(reserva => String(reserva.id) === id);
         if (extension) {
           estadoDelPago.reserva = { ...extension, extiende_reserva_id: original.id, alojamiento: original.alojamiento };
@@ -483,6 +517,10 @@ async function cargarPaginaPago() {
       }
     }
     if (!estadoDelPago.reserva) throw errorPantallaPago('No encontramos esta reserva en tu cuenta. Volvé a Mis reservas.');
+    if (estadoDelPago.reserva.cambio_de_reserva_id) {
+      if (tipo !== 'sena') throw errorPantallaPago('El cambio de fechas se paga en un solo pago. Abrilo desde Mis reservas.');
+      elementoPago('titulo-pago').textContent = 'Pagar el cambio de fechas';
+    }
     if (estadoDelPago.reserva.extiende_reserva_id) {
       if (tipo !== 'sena') throw errorPantallaPago('La extensión se paga entera en un solo pago. Abrila desde Mis reservas.');
       elementoPago('titulo-pago').textContent = 'Pagar la extensión';
