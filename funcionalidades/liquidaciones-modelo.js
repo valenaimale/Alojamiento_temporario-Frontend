@@ -165,6 +165,112 @@ const LiquidacionesModelo = (() => {
     };
   }
 
+  // Cómo se nombra cada tramo de la política de cancelación. Son los mismos cortes con los que se le devolvió
+  // la plata al huésped: lo que falte para el COBRO DEL SALDO, no para el ingreso.
+  const TRAMOS = {
+    mas_de_30: "más de 30 días",
+    de_15_a_30: "entre 15 y 30 días",
+    menos_de_15: "menos de 15 días",
+  };
+
+  // Quién canceló, como se lee en el comprobante
+  const QUIEN_CANCELO = {
+    huesped: "el huésped",
+    propietario: "el propietario",
+    plataforma: "la plataforma",
+  };
+
+  // Cómo terminó la reserva. Es el estado final que el backend manda en reserva.estado: el comprobante lo
+  // dice con todas las letras, porque no es lo mismo cobrar por una estadía que por una que no se usó.
+  const ESTADOS_DE_RESERVA = {
+    finalizada: "Finalizada",
+    cancelada: "Cancelada",
+    no_show: "El huésped no se presentó",
+    confirmada: "Confirmada",
+  };
+
+  // Cómo se lee el estado final de la reserva. Uno nuevo del backend se muestra tal cual en vez de romper.
+  function estadoDeLaReserva(comprobante) {
+    const estado = comprobante.reserva?.estado ?? null;
+    if (estado === null) return null;
+    return ESTADOS_DE_RESERVA[estado] ?? estado;
+  }
+
+  // Quién canceló, para encabezar el renglón del comprobante. Uno desconocido se muestra tal cual.
+  function quienCancelo(por) {
+    const quien = QUIEN_CANCELO[por] ?? por ?? "";
+    return quien.charAt(0).toUpperCase() + quien.slice(1);
+  }
+
+  // La política de cancelación que decidió lo que se retuvo, o null si esta liquidación no pasó por ninguna
+  // (una estadía normal, una extensión o un cambio de fechas). El backend la manda en "politica".
+  //
+  // Devuelve { porcentaje, titulo, ayuda, aceptada }. Cuando hubo retención por política viene 'porcentaje'
+  // (crudo, lo formatea la página) y 'titulo' en null; cuando no la hubo es al revés, y el título dice qué
+  // pasó en lugar de un número. 'aceptada' son los tres porcentajes que el huésped aceptó al reservar: es lo
+  // que justifica la retención en un comprobante que se imprime.
+  function politicaAplicada(comprobante) {
+    const politica = comprobante.politica ?? null;
+    if (politica === null) return null;
+
+    const aceptada = Object.keys(TRAMOS)
+      .filter((tramo) => politica.retenciones?.[tramo] != null)
+      .map((tramo) => ({ tramo, etiqueta: TRAMOS[tramo], porcentaje: politica.retenciones[tramo] }));
+
+    if (politica.caso === "no_show") {
+      return {
+        porcentaje: null,
+        titulo: "Se retuvo todo lo que había pagado",
+        ayuda: "El huésped no se presentó: no corre ningún tramo de la política de cancelación.",
+        aceptada,
+      };
+    }
+    if (politica.caso === "cancelacion_sin_politica") {
+      const quien = QUIEN_CANCELO[comprobante.cancelacion?.por] ?? "la otra parte";
+      return {
+        porcentaje: null,
+        titulo: "No se retuvo por política",
+        ayuda: `Canceló ${quien}, así que no se aplicó ningún tramo: la política solo retiene cuando cancela el huésped.`,
+        aceptada,
+      };
+    }
+
+    const dias = politica.dias_hasta_cobro;
+    const cuando =
+      dias === null
+        ? "antes del cobro del saldo"
+        : dias >= 0
+          ? `${dias} ${dias === 1 ? "día" : "días"} antes del cobro del saldo`
+          : `${-dias} ${dias === -1 ? "día" : "días"} después del cobro del saldo`;
+    return {
+      porcentaje: politica.porcentaje_retencion,
+      titulo: null,
+      ayuda: `El huésped canceló ${cuando}: el tramo de ${TRAMOS[politica.tramo] ?? politica.tramo}.`,
+      aceptada,
+    };
+  }
+
+  // El aviso para el administrador al que le faltan los datos con los que factura su comisión aparte (RF-19),
+  // o null si los tiene. Sin CUIT no puede facturar, así que el comprobante se lo dice en vez de dejar el
+  // renglón en "sin CUIT ni DNI cargado" y que se entere cuando vaya a facturar.
+  function avisoParaFacturar(comprobante) {
+    const faltan = comprobante.faltan_datos_para_facturar ?? [];
+    if (faltan.length === 0) return null;
+
+    const nombres = { cuit: "el CUIT", dni: "el DNI" };
+    const lista = faltan.map((dato) => nombres[dato] ?? dato).join(" ni ");
+    return (
+      `En tu perfil no tenemos cargado ${lista}. Este comprobante no tiene valor fiscal: para facturar ` +
+      "tu comisión aparte vas a necesitar esos datos, así que cargalos en tu perfil."
+    );
+  }
+
+  // Si el propietario le devolvió algo al huésped de su parte. Una excepción de 0 es no haber devuelto nada:
+  // anotarla igual sirve para saber que ya decidió, pero en el comprobante no es una fila.
+  function hayExcepcion(comprobante) {
+    return comprobante.excepcion != null && Number(comprobante.excepcion) > 0;
+  }
+
   // Las filas del comprobante del propietario, en el orden que pidió el contador (RN-25).
   // Cada fila: { clave, concepto, porcentaje (o null), importe, signo, destacada }.
   // El signo es para mostrar: '' suma o informa, '-' resta, '=' es el total.
@@ -202,6 +308,11 @@ const LiquidacionesModelo = (() => {
           "-",
         ),
       );
+    }
+    // Lo que el propietario eligió devolverle al huésped de su parte (#65). Ya está descontado del importe
+    // final, así que va como una resta más: si no, el total no cerraría con las filas de arriba.
+    if (hayExcepcion(comprobante)) {
+      filas.push(fila("excepcion", "Excepción devuelta al huésped", null, comprobante.excepcion, "-"));
     }
     filas.push(
       fila("propietario", "Importe para el propietario", null, comprobante.importe_propietario, "=", true),
@@ -272,6 +383,11 @@ const LiquidacionesModelo = (() => {
     esExtension,
     tituloDelPeriodo,
     avisoDeBilletera,
+    estadoDeLaReserva,
+    quienCancelo,
+    politicaAplicada,
+    hayExcepcion,
+    avisoParaFacturar,
     filasDelPropietario,
     filasDelAdministrador,
     totales,

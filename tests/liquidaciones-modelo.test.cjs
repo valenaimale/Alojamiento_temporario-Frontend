@@ -301,3 +301,130 @@ test("el texto de las reservas sin liquidar usa singular y plural", () => {
   assert.equal(M.textoSinLiquidar(1), "Hay 1 reserva lista para liquidarse.");
   assert.equal(M.textoSinLiquidar(3), "Hay 3 reservas listas para liquidarse.");
 });
+
+// La política de cancelación que se le aplicó a la reserva, que es lo que explica el importe de una cancelada
+function conPolitica(politica, cambios = {}) {
+  return { ...comprobanteDelPropietario(), politica, ...cambios };
+}
+
+const RETENCIONES = { mas_de_30: "30.00", de_15_a_30: "50.00", menos_de_15: "70.00" };
+
+test("la política de una cancelación del huésped muestra el porcentaje crudo y por qué cayó en ese tramo", () => {
+  // Arrange
+  const comprobante = conPolitica({
+    caso: "cancelacion_huesped",
+    tramo: "de_15_a_30",
+    dias_hasta_cobro: 20,
+    porcentaje_retencion: "50.00",
+    retenciones: RETENCIONES,
+  });
+
+  // Act
+  const politica = M.politicaAplicada(comprobante);
+
+  // Assert
+  assert.equal(politica.porcentaje, "50.00"); // sin formatear: lo formatea la página
+  assert.equal(politica.titulo, null);
+  assert.equal(
+    politica.ayuda,
+    "El huésped canceló 20 días antes del cobro del saldo: el tramo de entre 15 y 30 días.",
+  );
+});
+
+test("cancelar después del cobro del saldo se lee como días después, no como días negativos", () => {
+  const politica = M.politicaAplicada(
+    conPolitica({
+      caso: "cancelacion_huesped",
+      tramo: "menos_de_15",
+      dias_hasta_cobro: -1,
+      porcentaje_retencion: "70.00",
+      retenciones: RETENCIONES,
+    }),
+  );
+
+  assert.match(politica.ayuda, /1 día después del cobro del saldo/);
+});
+
+test("si no canceló el huésped no se muestra un porcentaje, se muestra qué pasó", () => {
+  // Arrange: cancela el propietario, así que se le devolvió todo al huésped (#63)
+  const comprobante = conPolitica(
+    { caso: "cancelacion_sin_politica", retenciones: RETENCIONES },
+    { cancelacion: { por: "propietario", motivo: null, cuando: "2027-02-09T14:30:00Z" } },
+  );
+
+  // Act
+  const politica = M.politicaAplicada(comprobante);
+
+  // Assert
+  assert.equal(politica.porcentaje, null);
+  assert.equal(politica.titulo, "No se retuvo por política");
+  assert.match(politica.ayuda, /Canceló el propietario/);
+});
+
+test("en un no-show se dice que se retuvo todo, sin tramo", () => {
+  const politica = M.politicaAplicada(conPolitica({ caso: "no_show", retenciones: RETENCIONES }));
+
+  assert.equal(politica.porcentaje, null);
+  assert.equal(politica.titulo, "Se retuvo todo lo que había pagado");
+});
+
+test("una estadía normal no tiene política que mostrar", () => {
+  assert.equal(M.politicaAplicada(comprobanteDelPropietario()), null);
+});
+
+test("la política aceptada al reservar sale con sus tres tramos, para justificar la retención", () => {
+  const politica = M.politicaAplicada(conPolitica({ caso: "no_show", retenciones: RETENCIONES }));
+
+  assert.deepEqual(
+    politica.aceptada.map((t) => [t.tramo, t.etiqueta, t.porcentaje]),
+    [
+      ["mas_de_30", "más de 30 días", "30.00"],
+      ["de_15_a_30", "entre 15 y 30 días", "50.00"],
+      ["menos_de_15", "menos de 15 días", "70.00"],
+    ],
+  );
+});
+
+test("el estado final de la reserva se lee en castellano y uno desconocido se muestra tal cual", () => {
+  assert.equal(M.estadoDeLaReserva({ reserva: { estado: "no_show" } }), "El huésped no se presentó");
+  assert.equal(M.estadoDeLaReserva({ reserva: { estado: "cancelada" } }), "Cancelada");
+  assert.equal(M.estadoDeLaReserva({ reserva: { estado: "otra_cosa" } }), "otra_cosa");
+  assert.equal(M.estadoDeLaReserva({}), null);
+});
+
+test("la excepción que el propietario le devolvió al huésped es una resta más, antes del total", () => {
+  // Arrange: el importe del propietario ya viene con la excepción descontada
+  const comprobante = comprobanteDelPropietario({ excepcion: "10000.00", importe_propietario: "353533.05" });
+
+  // Act
+  const filas = M.filasDelPropietario(comprobante);
+
+  // Assert
+  assert.deepEqual(
+    filas.slice(-2).map((f) => [f.clave, f.importe, f.signo]),
+    [
+      ["excepcion", "10000.00", "-"],
+      ["propietario", "353533.05", "="],
+    ],
+  );
+});
+
+test("una excepción de cero no es una fila del comprobante", () => {
+  const claves = M.filasDelPropietario(comprobanteDelPropietario({ excepcion: "0.00" })).map((f) => f.clave);
+
+  assert.equal(claves.includes("excepcion"), false);
+});
+
+test("al administrador sin CUIT ni DNI el comprobante le avisa que no va a poder facturar", () => {
+  const aviso = M.avisoParaFacturar({ faltan_datos_para_facturar: ["cuit", "dni"] });
+
+  assert.match(aviso, /el CUIT ni el DNI/);
+  assert.equal(M.avisoParaFacturar({ faltan_datos_para_facturar: [] }), null);
+  assert.equal(M.avisoParaFacturar({}), null);
+});
+
+test("quién canceló se lee con mayúscula al empezar el renglón", () => {
+  assert.equal(M.quienCancelo("huesped"), "El huésped");
+  assert.equal(M.quienCancelo("plataforma"), "La plataforma");
+  assert.equal(M.quienCancelo("otro"), "Otro");
+});
