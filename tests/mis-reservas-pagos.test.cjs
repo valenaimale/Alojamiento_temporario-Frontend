@@ -6,6 +6,7 @@ const vm = require('node:vm');
 const PagosModelo = require('../funcionalidades/pagos-modelo.js');
 const GrupalModelo = require('../funcionalidades/grupal-modelo.js');
 const EstadiasModelo = require('../funcionalidades/estadias-modelo.js');
+const HorariosModelo = require('../funcionalidades/horarios-modelo.js');//mis-reservas.html lo carga antes
 
 // DOM mínimo para comprobar el contenido y los destinos que recibe el huésped.
 function elemento(tag = 'div') {
@@ -29,7 +30,7 @@ function pagina(opciones = {}) {
   const previa={reserva_id:42,estado:'confirmada',tramo:'mas_de_30',dias_hasta_cobro:45,porcentaje_retencion:'30.00',pagado:{sena:'42000.00',saldo:'168000.00'},retencion:'12600.00',devolucion:'197400.00',devolucion_wei:'1974000000000000',...opciones.previa};
   const contexto = vm.createContext({
     document: { createElement: elemento, getElementById: get, querySelectorAll: () => [] },
-    PagosModelo, GrupalModelo, Intl, Date, URLSearchParams, encodeURIComponent,
+    PagosModelo, GrupalModelo, HorariosModelo, Intl, Date, URLSearchParams, encodeURIComponent,
     MENSAJE_SIN_CONEXION:'Sin conexión', console, window: { location: { href: '' } },
     formatearPrecio: valor => `$ ${valor}`, formatearFecha: String, formatearPorcentaje: valor => `${valor} %`,
     pedirAlBack:async(ruta,envio)=>{
@@ -349,7 +350,7 @@ test('pago encuentra extensión anidada, usa seña completa y bloquea enlace de 
     const contexto=vm.createContext({
       document:{getElementById:get,body:{hidden:true}},
       window:{location:{search:`?reserva_id=43&tipo=${tipo}`},addEventListener(){}},
-      PagosModelo,GrupalModelo,Intl,Date,URLSearchParams,encodeURIComponent,
+      PagosModelo,GrupalModelo,HorariosModelo,Intl,Date,URLSearchParams,encodeURIComponent,
       sessionStorage:{getItem:()=>null},clearTimeout(){},
       obtenerSesion:async()=>({id:7,rol:'huesped'}),tienePermiso:()=>true,armarMenu(){},formatearPrecio:String,
       pedirAlBack:async ruta=>{
@@ -410,4 +411,23 @@ test('la extensión pendiente dice "Pago: Pendiente" y no muestra un saldo que n
   assert.match(textos(extension),/Pago: Pendiente/);
   assert.doesNotMatch(textos(extension),/Seña pendiente|Saldo pendiente/);
   assert.match(textos(extension),/para pagar la extensión/);
+});
+
+test('la tarjeta dice desde qué hora puede entrar y hasta cuándo quedarse', () => {
+  // Arrange
+  const p = pagina();
+  const alojamiento = { id: 3, nombre: 'Casa del río', localidad: 'Tigre', provincia: 'Buenos Aires', hora_check_in: '15:00', hora_check_out: '11:00' };
+
+  // Act
+  const tarjeta = p.tarjetaDeReserva(reserva({ alojamiento }));
+
+  // Assert
+  assert.match(textos(tarjeta), /Entrada desde las 15:00 · Salida hasta las 11:00/);
+});
+
+test('sin horarios la tarjeta no muestra ese renglón, en vez de dejarlo vacío', () => {
+  const tarjeta = pagina().tarjetaDeReserva(reserva());//el alojamiento de prueba no trae horarios
+
+  assert.doesNotMatch(textos(tarjeta), /Entrada desde/);
+  assert.equal(nodos(tarjeta).filter(n => n.className === 'ayuda' && n.hidden).length >= 1, true);
 });

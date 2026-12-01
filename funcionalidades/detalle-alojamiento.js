@@ -578,6 +578,13 @@ function mostrarAlojamiento(alojamiento) {
         document.getElementById(id).textContent = `Se retiene el ${Number(politica[tramo]).toLocaleString('es-AR')} % de la seña`;
     }
 
+    //los horarios de entrada y salida: el huésped organiza el viaje con esto, así que van antes de reservar
+    const horarios = HorariosModelo.explicacion(alojamiento);
+    if (horarios !== null) {
+        document.getElementById('horarios').textContent = horarios;
+        document.getElementById('seccion-horarios').hidden = false;
+    }
+
     document.getElementById('deposito').textContent = alojamiento.deposito_garantia === null
         ? 'Este alojamiento no pide depósito de garantía.'
         : `${formatearPrecio(alojamiento.deposito_garantia)}. Es informativo: el depósito se cobra y se devuelve por fuera de la aplicación.`;

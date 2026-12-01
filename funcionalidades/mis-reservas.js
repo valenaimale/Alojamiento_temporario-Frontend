@@ -404,6 +404,12 @@ function tarjetaDeReserva(reserva) {
   const lugar = document.createElement("p");
   lugar.className = "ubicacion";
   lugar.textContent = `${alojamiento.localidad}, ${alojamiento.provincia}`;
+  // a qué hora puede entrar y hasta cuándo quedarse: es lo que le hace falta para organizar el viaje
+  const horarios = HorariosModelo.resumen(alojamiento);
+  const horariosReserva = document.createElement("p");
+  horariosReserva.className = "ayuda";
+  horariosReserva.hidden = horarios === null;
+  horariosReserva.textContent = horarios ?? "";
   const fechas = document.createElement("div");
   fechas.className = "fechas-reserva";
   const fechaVisible = (fecha) =>
@@ -464,7 +470,7 @@ function tarjetaDeReserva(reserva) {
   huespedes.textContent = 'Datos de huéspedes';
   huespedes.href = `libro-huespedes.html?reserva_id=${reserva.id}`;
   huespedes.className = 'boton boton-secundario';
-  cuerpo.append(badge, titulo, lugar, fechas, personas, total);
+  cuerpo.append(badge, titulo, lugar, horariosReserva, fechas, personas, total);
   if (reserva.estado === 'no_show') {
     const aviso = document.createElement('p');
     aviso.className = 'aviso';

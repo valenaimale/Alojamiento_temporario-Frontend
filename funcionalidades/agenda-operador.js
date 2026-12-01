@@ -22,6 +22,9 @@ function tarjetaDeMovimiento({tipo, reserva: r}) {
   principal.append(elementoAgenda('p', `${tipo === 'ingreso' ? 'Ingreso' : 'Egreso'}${realizado ? ' registrado' : ''}`, `badge badge-${tipo}`), elementoAgenda('h3', r.huesped), elementoAgenda('p', r.unidad.nombre, 'unidad'));
   estado.append(elementoAgenda('p', `${r.personas} huéspedes · ${formatearFecha(r.ingreso)} al ${formatearFecha(r.egreso)}`, 'estadia'));
   detalle.append(elementoAgenda('summary', 'Dirección y detalles'), elementoAgenda('p', `${r.unidad.direccion}, ${r.unidad.localidad}`));
+  // los horarios de la unidad: a qué hora se espera al que entra y hasta cuándo se queda el que sale
+  const horariosUnidad = HorariosModelo.resumen(r.unidad);
+  if (horariosUnidad) detalle.append(elementoAgenda('p', horariosUnidad, 'ayuda'));
   if (r.egreso_original && r.egreso > r.egreso_original) estado.append(elementoAgenda('p', `Salida extendida al ${formatearFecha(r.egreso)}. Salida original: ${formatearFecha(r.egreso_original)}.`, 'ayuda'));
   if (tipo === 'ingreso' && !realizado && r.estado === 'confirmada') {
     const plazo = EstadiasModelo.textoLimiteIngreso(r);

@@ -9,28 +9,38 @@ const mensajeError = document.getElementById('mensaje-error');
 const mensajeProgreso = document.getElementById('mensaje-progreso');
 const botonAlta = formAlta.querySelector('button[type="submit"]');
 
-// Agrega el horario de check-in sin duplicarlo al reintentar la carga.
-function prepararHorarioCheckIn() {
-    if (formAlta.elements.hora_check_in) return;
+// Un campo de hora del formulario, con su ayuda abajo
+function campoDeHora(id, nombre, titulo, valor, textoAyuda) {
     const grupo = document.createElement('div');
     const etiqueta = document.createElement('label');
-    etiqueta.htmlFor = 'hora-check-in';
-    etiqueta.textContent = 'Horario de check-in';
+    etiqueta.htmlFor = id;
+    etiqueta.textContent = titulo;
     const horario = document.createElement('input');
     horario.type = 'time';
-    horario.id = 'hora-check-in';
-    horario.name = 'hora_check_in';
-    horario.value = '14:00';
+    horario.id = id;
+    horario.name = nombre;
+    horario.value = valor;
     horario.step = '60';
     horario.required = true;
-    horario.setAttribute('aria-describedby', 'ayuda-check-in');
+    horario.setAttribute('aria-describedby', `ayuda-${id}`);
     etiqueta.append(horario);
     const ayuda = document.createElement('p');
-    ayuda.id = 'ayuda-check-in';
+    ayuda.id = `ayuda-${id}`;
     ayuda.className = 'ayuda';
-    ayuda.textContent = 'Hora de Argentina. Hay 24 horas desde este horario para registrar el ingreso del huésped.';
+    ayuda.textContent = textoAyuda;
     grupo.append(etiqueta, ayuda);
-    formAlta.querySelector('.grupo-alta').append(grupo);
+    return grupo;
+}
+
+// Agrega los horarios de check-in y de check-out sin duplicarlos al reintentar la carga.
+function prepararHorarioCheckIn() {
+    if (formAlta.elements.hora_check_in) return;
+    formAlta.querySelector('.grupo-alta').append(
+        campoDeHora('hora-check-in', 'hora_check_in', 'Horario de check-in', '14:00',
+            'Hora de Argentina. Hay 24 horas desde este horario para registrar el ingreso del huésped.'),
+        campoDeHora('hora-check-out', 'hora_check_out', 'Horario de check-out', '10:00',
+            'Hora de Argentina. Hasta qué hora puede quedarse el huésped el día de la salida. Puede ser anterior al de check-in.'),
+    );
 }
 
 // Llena el <select> de localidades. Si el back no responde, avisa y deja el formulario sin poder enviarse.

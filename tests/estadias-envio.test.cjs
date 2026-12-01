@@ -7,6 +7,7 @@ async function pagina(){
  const nodo=()=>({textContent:'',hidden:false,disabled:false,addEventListener(){},append(){},replaceChildren(){}});
  const estado={sesion:null,respuesta:null,envios:[]};
  const c=vm.createContext({Intl,Date,Map,URLSearchParams,location:{},console,EstadiasModelo:M,
+  HorariosModelo:require('../funcionalidades/horarios-modelo.js'),//index-operador.html lo carga antes que la agenda
   document:{getElementById:id=>{if(!nodos.has(id))nodos.set(id,nodo());return nodos.get(id)},createElement:nodo},
   window:{addEventListener(){}},obtenerSesion:async()=>estado.sesion,
   localStorage:{getItem:k=>datos.get(k)||null,setItem:(k,v)=>datos.set(k,v)},
