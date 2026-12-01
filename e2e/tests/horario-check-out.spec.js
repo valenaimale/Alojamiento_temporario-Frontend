@@ -74,8 +74,14 @@ test('el huésped ve en su reserva desde qué hora entra y hasta cuándo se qued
   await new PaginaInicioSesion(page).ingresarComo('otraHuesped');
   const respuesta = await page.request.get(`${URL_BACK}/reservas/mias`);
   expect(respuesta.ok(), 'el back tiene que responder las reservas del huésped').toBe(true);
-  const reserva = (await respuesta.json()).reservas[0];
-  expect(reserva, 'los datos de ejemplo tienen que traer una reserva de esta huésped').toBeTruthy();
+  // Una reserva que Mis reservas muestre en "Próximas" (la pestaña que abre por defecto): activa, que todavía no
+  // terminó y que no sea una extensión (esas se dibujan dentro de la tarjeta de la original). No sirve tomar la
+  // primera de la lista: el back las ordena por ingreso, de la más lejana a la más cercana, y la primera de Lucía
+  // es una cancelada, que va al Historial.
+  const hoy = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Argentina/Buenos_Aires' }).format(new Date());
+  const reserva = (await respuesta.json()).reservas.find((r) =>
+    !r.extiende_reserva_id && ['pendiente', 'pendiente_pago', 'confirmada'].includes(r.estado) && r.egreso >= hoy);
+  expect(reserva, 'los datos de ejemplo tienen que traer una reserva próxima de esta huésped').toBeTruthy();
   test.skip(reserva.alojamiento.hora_check_out === undefined, 'este back todavía no manda los horarios en las reservas');
 
   // Act
