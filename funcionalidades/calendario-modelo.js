@@ -56,6 +56,44 @@ const CalendarioModelo = (() => {
     const parte = (tipo) => partes.find((p) => p.type === tipo).value;
     return `${parte("year")}-${parte("month")}-${parte("day")}`;
   }
+  // Cómo se lee el estado de un calendario externo (Booking, Airbnb: US3.5). $fecha formatea una fecha del
+  // backend, que es cosa de la página; acá está qué decir, que es la regla.
+  // Si la última lectura falló, la anterior que anduvo sigue valiendo: los bloqueos que dejó siguen puestos.
+  function estadoDeCalendario(calendario, fecha) {
+    if (calendario.ultimo_error) {
+      return {
+        clase: "mensaje-error",
+        texto:
+          "No pudimos leerlo" +
+          (calendario.ultimo_error_en ? " el " + fecha(calendario.ultimo_error_en) : "") +
+          ": " + calendario.ultimo_error,
+      };
+    }
+    if (!calendario.ultima_sincronizacion) {
+      return { clase: "ayuda", texto: "Todavía no lo leímos: lo hacemos en unos minutos." };
+    }
+    const periodos = calendario.noches_bloqueadas ?? 0;
+    return {
+      clase: "ayuda",
+      texto:
+        "Última lectura: " + fecha(calendario.ultima_sincronizacion) +
+        " · " + periodos + (periodos === 1 ? " período bloqueado" : " períodos bloqueados"),
+    };
+  }
+
+  // Las noches que la sincronización NO pudo bloquear porque acá ya estaban ocupadas. Es lo que el propietario
+  // tiene que mirar: significa que la misma noche está vendida en los dos lados. "" si no hubo ninguna.
+  function avisoDeConflictos(resultados, periodo) {
+    const conflictos = (resultados || []).flatMap((r) => r.conflictos || []);
+    if (conflictos.length === 0) {
+      return "";
+    }
+    const fechas = conflictos.map((c) => periodo(c.desde, c.hasta)).join("; ");
+    return conflictos.length === 1
+      ? `. Ojo: no pudimos bloquear ${fechas} porque esas noches ya están ocupadas acá.`
+      : `. Ojo: no pudimos bloquear ${conflictos.length} períodos porque esas noches ya están ocupadas acá (${fechas}).`;
+  }
+
   return {
     fechaValida,
     sumar,
@@ -64,6 +102,8 @@ const CalendarioModelo = (() => {
     superpone,
     estadoNoche,
     hoyArgentina,
+    estadoDeCalendario,
+    avisoDeConflictos,
   };
 })();
 if (typeof module !== "undefined") module.exports = CalendarioModelo;

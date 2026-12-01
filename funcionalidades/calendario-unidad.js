@@ -15,6 +15,7 @@
     noches: [],
     temporadas: [],
     bloqueos: [],
+    calendarios: [], // los de Booking y Airbnb (US3.5)
     reservas: [],
     canceladas: [], // las que canceló el huésped en las últimas 48 hs (solo el propietario las recibe)
     cancelando: null, // la reserva que el propietario está por cancelar
@@ -522,7 +523,9 @@
           el("p", periodo(b.fecha_desde, b.fecha_hasta)),
           el(
             "p",
-            "Bloqueó " + b.creado_por + (b.detalle ? " · " + b.detalle : ""),
+            b.calendario
+              ? "Viene del calendario de " + b.calendario
+              : "Bloqueó " + b.creado_por + (b.detalle ? " · " + b.detalle : ""),
           ),
         );
         acciones.append(
@@ -532,8 +535,9 @@
               b.fecha_hasta,
             ),
           ),
-          boton("Liberar", () => liberar(b)),
         );
+        //los que sincroniza un calendario externo no se liberan a mano: la próxima lectura los volvería a poner
+        if (!b.calendario) acciones.append(boton("Liberar", () => liberar(b)));
         item.append(texto, acciones);
         return item;
       }),
@@ -858,6 +862,103 @@
     estado.mes = `${nueva.getFullYear()}-${String(nueva.getMonth() + 1).padStart(2, "0")}`;
     await cargar();
   }
+  // ---------- calendarios de Booking y Airbnb (US3.5) ----------
+
+  function presentarCalendarios() {
+    $("cantidad-calendarios").textContent = estado.calendarios.length;
+    $("sin-calendarios").hidden = estado.calendarios.length > 0;
+    $("lista-calendarios").replaceChildren(
+      ...estado.calendarios.map((c) => {
+        const item = el("li"),
+          texto = el("div"),
+          acciones = el("div", undefined, "acciones"),
+          situacion = M.estadoDeCalendario(c, formatearFecha);
+        const enlace = el("p", c.url, "url-calendario");
+        texto.append(el("h3", c.nombre), enlace, el("p", situacion.texto, situacion.clase));
+        acciones.append(
+          boton("Sincronizar ahora", () => sincronizarCalendario(c)),
+          boton("Borrar", () => borrarCalendario(c), "boton boton-peligro"),
+        );
+        item.append(texto, acciones);
+        return item;
+      }),
+    );
+  }
+
+  async function cargarCalendarios() {
+    try {
+      estado.calendarios = (await pedir("/unidades/calendarios?id=" + estado.id)).calendarios;
+      presentarCalendarios();
+    } catch (error) {
+      $("error-calendarios").textContent = textoError(error);
+    }
+  }
+
+  async function agregarCalendario(evento) {
+    evento.preventDefault();
+    const form = evento.currentTarget;
+    $("error-calendarios").textContent = "";
+    $("ok-calendarios").textContent = "";
+    try {
+      const resultado = await pedir("/unidades/calendarios/agregar", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          unidad_id: estado.id,
+          nombre: form.elements.nombre.value,
+          url: form.elements.url.value,
+        }),
+      });
+      form.reset();
+      $("ok-calendarios").textContent = resultado.ok;
+      await cargarCalendarios();
+    } catch (error) {
+      $("error-calendarios").textContent = textoError(error);
+    }
+  }
+
+  // "Sincronizar ahora": el cron lo hace solo, pero el propietario puede quererlo al día en el momento (y es
+  // donde se entera de que el enlace no sirve). Después se recarga el calendario: cambiaron los bloqueos.
+  async function sincronizarCalendario(c) {
+    $("error-calendarios").textContent = "";
+    $("ok-calendarios").textContent = "Leyendo el calendario…";
+    try {
+      const resultado = await pedir("/unidades/calendarios/sincronizar", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ calendario_id: c.id }),
+      });
+      $("ok-calendarios").textContent = resultado.ok + M.avisoDeConflictos(resultado.resultados, periodo);
+      await Promise.all([cargarCalendarios(), cargar()]);
+    } catch (error) {
+      $("ok-calendarios").textContent = "";
+      $("error-calendarios").textContent = textoError(error);
+    }
+  }
+
+  async function borrarCalendario(c) {
+    if (!(await confirmar({
+      titulo: `¿Borrar el calendario de ${c.nombre}?`,
+      detalle:
+        "Se borran también las noches que había bloqueado. Las que cargaste a mano quedan como están.",
+      textoConfirmar: "Borrar",
+    }))) {
+      return;
+    }
+    $("error-calendarios").textContent = "";
+    try {
+      const resultado = await pedir("/unidades/calendarios/borrar", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ calendario_id: c.id }),
+      });
+      $("ok-calendarios").textContent = resultado.ok;
+      await Promise.all([cargarCalendarios(), cargar()]);
+    } catch (error) {
+      $("error-calendarios").textContent = textoError(error);
+    }
+  }
+
   async function iniciar() {
     try {
       const usuario = await obtenerSesion();
@@ -936,9 +1037,10 @@
           $("cancelar-reserva").hidden = true;
         });
       }
+      $("form-calendario").addEventListener("submit", agregarCalendario);
       $("contenido").hidden = false;
       document.body.hidden = false;
-      await cargar();
+      await Promise.all([cargar(), cargarCalendarios()]);
     } catch (error) {
       $("mensaje-error").textContent = textoError(error);
       document.body.hidden = false;
