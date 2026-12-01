@@ -1,0 +1,126 @@
+/* Estilos de las estadísticas de una unidad (vistas/unidades/estadisticas-unidad.html).
+   Usa además politica-unidad.css: el mismo ancho y la misma ayuda.
+   Con una sola unidad hay un panel; al comparar, los dos quedan lado a lado y se reparten el ancho. */
+
+.encabezado-estadisticas {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    align-items: flex-start;
+    justify-content: space-between;
+}
+
+.encabezado-estadisticas h1 {
+    margin-bottom: 0.25rem;
+}
+
+.paneles {
+    display: grid;
+    gap: 1.5rem;
+    margin-top: 1.5rem;
+}
+
+#estadisticas.comparando .paneles {
+    grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+}
+
+.panel-estadisticas h2 {
+    margin: 0 0 0.75rem;
+    font-size: 1.15rem;
+}
+
+.selectores {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1rem;
+    margin-bottom: 1.25rem;
+}
+
+.selectores label {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    font-weight: 600;
+}
+
+/* los cinco números de la temporada */
+.numeros {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 1.5rem;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 0.75rem;
+}
+
+.tarjeta-numero {
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    padding: 0.9rem 1rem;
+}
+
+.etiqueta-numero {
+    margin: 0;
+    font-size: 0.85rem;
+    color: var(--color-text-muted);
+}
+
+.valor-numero {
+    margin: 0.15rem 0 0.2rem;
+    font-size: 1.6rem;
+    font-weight: 700;
+    line-height: 1.15;
+}
+
+.tarjeta-numero .ayuda {
+    margin: 0;
+    font-size: 0.8rem;
+}
+
+/* al comparar, la tarjeta que anduvo mejor de las dos */
+.tarjeta-numero.mejor {
+    border-color: var(--color-primary);
+    background: var(--color-primary-light);
+}
+
+.aclaracion-mejor {
+    display: inline-block;
+    margin-top: 0.4rem;
+    padding: 0.1rem 0.5rem;
+    border-radius: var(--radius-pill);
+    background: var(--color-bg);
+    color: var(--color-primary-dark);
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.lista-tramos {
+    list-style: none;
+    padding: 0;
+    margin: 0.25rem 0 0;
+    display: grid;
+    gap: 0.25rem;
+}
+
+.lista-tramos strong {
+    display: inline-block;
+    min-width: 1.5rem;
+}
+
+/* los dos estados vacíos: la unidad sin temporadas y la temporada sin reservas */
+.panel-estadisticas .estado-vacio {
+    padding: 1.5rem;
+    border: 1px dashed var(--color-border);
+    border-radius: var(--radius-md);
+    max-width: none;
+}
+
+.vacio-titulo {
+    margin: 0 0 0.25rem;
+    font-weight: 600;
+}
+
+.panel-estadisticas .estado-vacio .boton {
+    margin-top: 0.75rem;
+}

@@ -204,6 +204,7 @@ function mostrarNavegacionUnidad(unidad, activa) {
       ? [
           ["condiciones", "Condiciones", "politica-unidad.html"],
           ["descuentos", "Descuentos", "descuentos-unidad.html"], // US2.10: solo el propietario
+          ["estadisticas", "Estadísticas", "estadisticas-unidad.html"], // RF-12
         ]
       : []),
     ["equipo", "Equipo", "gestion-unidad.html"],
