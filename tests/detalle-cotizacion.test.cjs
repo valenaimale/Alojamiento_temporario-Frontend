@@ -24,6 +24,7 @@ function pagina() {
     URLSearchParams, Intl, Date, Map, console: {error(){}},
     MENSAJE_SIN_CONEXION: 'Sin conexión', formatearPrecio: String, formatearFecha: String,
     DescuentosModelo: require('../funcionalidades/descuentos-modelo.js'),//detalle.html lo carga antes que el detalle
+    HorariosModelo: require('../funcionalidades/horarios-modelo.js'),
     pedirAlBack: (ruta, opciones) => new Promise((resolve, reject) => pedidos.push({ruta, opciones, resolve, reject})),
   });
   const comunes = fs.readFileSync(path.join(__dirname, '../funcionalidades/unidades-comun.js'), 'utf8');

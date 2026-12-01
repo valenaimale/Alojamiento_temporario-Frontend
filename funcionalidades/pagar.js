@@ -153,6 +153,10 @@ function mostrarResumenPago() {
     : `Reserva ${reserva.id}`;
   elementoPago('nombre-alojamiento').textContent = reserva.alojamiento?.nombre || 'Tu alojamiento';
   elementoPago('lugar-reserva').textContent = [reserva.alojamiento?.localidad, reserva.alojamiento?.provincia].filter(Boolean).join(', ');
+  // los horarios de la unidad, si el back los manda: a qué hora entra y hasta cuándo se queda
+  const horarios = HorariosModelo.resumen(reserva.alojamiento);
+  elementoPago('horarios-reserva').textContent = horarios ?? '';
+  elementoPago('horarios-reserva').hidden = horarios === null;
   elementoPago('ingreso-reserva').textContent = fechaVisiblePago(reserva.ingreso);
   elementoPago('egreso-reserva').textContent = fechaVisiblePago(reserva.egreso);
   elementoPago('personas-reserva').textContent = `${reserva.noches} ${reserva.noches === 1 ? 'noche' : 'noches'} · ${reserva.personas} ${reserva.personas === 1 ? 'huésped' : 'huéspedes'}`;
