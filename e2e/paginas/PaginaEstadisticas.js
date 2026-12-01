@@ -36,6 +36,12 @@ class PaginaEstadisticas {
     return this[lado === 'a' ? 'panelA' : 'panelB'].locator('[data-unidad]');
   }
 
+  // Lo que el panel está mostrando: o los números, o el estado vacío. Nunca los dos, y nunca ninguno:
+  // si no se ve ninguno de los dos, la pantalla quedó en blanco.
+  loQueMuestra(lado) {
+    return this.page.locator(`#panel-${lado} [data-numeros]:not([hidden]), #panel-${lado} [data-vacio]:not([hidden])`);
+  }
+
   // El estado vacío del panel (ni temporadas cargadas, ni movimiento en la temporada)
   vacio(lado) {
     return this[lado === 'a' ? 'panelA' : 'panelB'].locator('[data-vacio]');

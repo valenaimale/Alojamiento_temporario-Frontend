@@ -90,9 +90,10 @@ test('la temporada que se está mirando queda en la URL, para poder compartirla'
   const otra = temporadas.find((valor) => valor !== elegida);
   await estadisticas.elegirTemporada('a', otra);
 
-  // Assert: cambió la URL y la pantalla muestra algo (números, o que esa temporada no tuvo movimiento)
+  // Assert: cambió la URL y la pantalla muestra una de las dos cosas (los números, o que esa temporada no
+  // tuvo movimiento). Si no se viera ninguna, la pantalla habría quedado en blanco.
   await expect.poll(() => estadisticas.temporadaDeLaUrl()).toBe(otra);
-  await expect(estadisticas.tarjeta('a', 'ocupacion').or(estadisticas.vacio('a')).first()).toBeVisible();
+  await expect(estadisticas.loQueMuestra('a')).toHaveCount(1);
 });
 
 test('comparar con otra unidad abre un segundo panel y marca cuál anduvo mejor', async ({ page }) => {
