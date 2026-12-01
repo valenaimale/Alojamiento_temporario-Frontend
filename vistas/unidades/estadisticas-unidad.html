@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<!-- Las estadísticas de una unidad por temporada (?id=), RF-12. Las ve el propietario y el administrador asignado.
+     Son datos calculados sobre las reservas: ocupación, tarifa promedio, estadía promedio, huéspedes recurrentes y
+     cancelaciones por tramo. "Comparar con otra unidad" (lo que pidió Marisa) abre un segundo panel igual al primero. -->
+<html lang="es">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Estadísticas de la unidad</title>
+        <meta name="description" content="Mirá cómo le fue a tu alojamiento en cada temporada">
+        <link rel="stylesheet" href="../../estilos/style.css">
+        <link rel="stylesheet" href="../../estilos/politica-unidad.css">
+        <link rel="stylesheet" href="../../estilos/estadisticas-unidad.css">
+        <script src="../../funcionalidades/sesion.js" defer></script>
+        <script src="../../funcionalidades/menu.js" defer></script>
+        <script src="../../funcionalidades/unidades-comun.js" defer></script>
+        <script src="../../funcionalidades/estadisticas-modelo.js" defer></script>
+        <script src="../../funcionalidades/estadisticas-unidad.js" defer></script>
+        <link rel="stylesheet" href="../../estilos/haylugar.css">
+        <link rel="icon" href="../../imagenes/marca.svg" type="image/svg+xml">
+        <script src="../../funcionalidades/interfaz.js" defer></script>
+    </head>
+    <body class="gestion" hidden>
+        <header class="site-header">
+            <a class="marca" href="../homes/index-sin-sesion.html" aria-label="HayLugar, inicio"><svg viewBox="0 0 32 36" fill="none" aria-hidden="true"><path d="M5 31V13L16 5l11 8v18H5Z" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/><path d="M12 31V19h8v12M20 24h.5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg><span>HayLugar</span></a>
+            <nav id="menu" aria-label="Principal"></nav>
+            <a href="../perfil/perfil.html" class="enlace-perfil">Mi perfil</a>
+        </header>
+        <main>
+            <p><a href="configurar-unidad.html" id="enlace-volver">Volver a la unidad</a></p>
+
+            <p id="mensaje-error" role="alert"></p>
+
+            <article id="estadisticas" hidden>
+                <div class="encabezado-estadisticas">
+                    <div>
+                        <h1>Estadísticas</h1>
+                        <p>Cómo le fue a tu alojamiento en cada temporada. No se cargan a mano: salen de tus reservas y se actualizan solas.</p>
+                    </div>
+                    <div class="acciones">
+                        <button type="button" class="boton" id="comparar" hidden>Comparar con otra unidad</button>
+                        <button type="button" class="boton" id="dejar-de-comparar" hidden>Dejar de comparar</button>
+                    </div>
+                </div>
+
+                <div class="paneles">
+                    <section class="panel-estadisticas" id="panel-a" aria-labelledby="nombre-a">
+                        <h2 id="nombre-a" data-nombre></h2>
+                        <div class="selectores">
+                            <label data-unidad-campo hidden>Unidad
+                                <select data-unidad></select>
+                            </label>
+                            <label data-temporada-campo>Temporada
+                                <select data-temporada></select>
+                            </label>
+                        </div>
+                        <p class="mensaje-error" role="alert" data-error></p>
+
+                        <div class="estado-vacio" data-vacio hidden>
+                            <p class="vacio-titulo" data-vacio-titulo></p>
+                            <p class="ayuda" data-vacio-detalle></p>
+                            <a class="boton" href="temporadas-unidad.html" data-vacio-enlace hidden>Ir al calendario</a>
+                        </div>
+
+                        <div data-numeros hidden>
+                            <ul class="numeros" data-tarjetas></ul>
+                            <section aria-labelledby="titulo-cancelaciones-a">
+                                <h3 id="titulo-cancelaciones-a">Cuándo cancelaron</h3>
+                                <p class="ayuda" data-cancelaciones-total></p>
+                                <ul class="lista-tramos" data-tramos></ul>
+                            </section>
+                        </div>
+                    </section>
+
+                    <section class="panel-estadisticas" id="panel-b" aria-labelledby="nombre-b" hidden>
+                        <h2 id="nombre-b" data-nombre></h2>
+                        <div class="selectores">
+                            <label data-unidad-campo hidden>Unidad
+                                <select data-unidad></select>
+                            </label>
+                            <label data-temporada-campo>Temporada
+                                <select data-temporada></select>
+                            </label>
+                        </div>
+                        <p class="mensaje-error" role="alert" data-error></p>
+
+                        <div class="estado-vacio" data-vacio hidden>
+                            <p class="vacio-titulo" data-vacio-titulo></p>
+                            <p class="ayuda" data-vacio-detalle></p>
+                            <a class="boton" href="temporadas-unidad.html" data-vacio-enlace hidden>Ir al calendario</a>
+                        </div>
+
+                        <div data-numeros hidden>
+                            <ul class="numeros" data-tarjetas></ul>
+                            <section aria-labelledby="titulo-cancelaciones-b">
+                                <h3 id="titulo-cancelaciones-b">Cuándo cancelaron</h3>
+                                <p class="ayuda" data-cancelaciones-total></p>
+                                <ul class="lista-tramos" data-tramos></ul>
+                            </section>
+                        </div>
+                    </section>
+                </div>
+            </article>
+        </main>
+    </body>
+</html>
