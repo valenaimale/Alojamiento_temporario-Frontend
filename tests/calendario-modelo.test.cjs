@@ -66,3 +66,78 @@ test("detecta cruces entre meses y no ocupa el egreso de una reserva", () => {
   );
   assert.equal(M.sumar("2028-02-28", 1), "2028-02-29");
 });
+
+// ---------- calendarios de Booking y Airbnb (US3.5) ----------
+
+const fechaDePrueba = (valor) => valor.slice(0, 10).split("-").reverse().join("/");
+const periodoDePrueba = (desde, hasta) => `${fechaDePrueba(desde)} – ${fechaDePrueba(hasta)}`;
+
+test("un calendario que nunca se leyó lo dice, en vez de parecer que falló", () => {
+  const estado = M.estadoDeCalendario(
+    { ultima_sincronizacion: null, ultimo_error: null, noches_bloqueadas: 0 },
+    fechaDePrueba,
+  );
+
+  assert.equal(estado.clase, "ayuda");
+  assert.match(estado.texto, /Todavía no lo leímos/);
+});
+
+test("un calendario que anduvo dice cuándo y cuántos períodos bloqueó, en singular y en plural", () => {
+  const uno = M.estadoDeCalendario(
+    { ultima_sincronizacion: "2026-12-01T14:10:00Z", ultimo_error: null, noches_bloqueadas: 1 },
+    fechaDePrueba,
+  );
+  const varios = M.estadoDeCalendario(
+    { ultima_sincronizacion: "2026-12-01T14:10:00Z", ultimo_error: null, noches_bloqueadas: 4 },
+    fechaDePrueba,
+  );
+
+  assert.equal(uno.texto, "Última lectura: 01/12/2026 · 1 período bloqueado");
+  assert.equal(varios.texto, "Última lectura: 01/12/2026 · 4 períodos bloqueados");
+});
+
+test("si la última lectura falló se muestra el error, aunque antes haya andado", () => {
+  const estado = M.estadoDeCalendario(
+    {
+      ultima_sincronizacion: "2026-11-30T14:10:00Z",
+      ultimo_error: "El calendario respondió 404",
+      ultimo_error_en: "2026-12-01T14:10:00Z",
+      noches_bloqueadas: 4,
+    },
+    fechaDePrueba,
+  );
+
+  assert.equal(estado.clase, "mensaje-error");
+  assert.equal(estado.texto, "No pudimos leerlo el 01/12/2026: El calendario respondió 404");
+});
+
+test("sin conflictos no se agrega ningún aviso", () => {
+  assert.equal(M.avisoDeConflictos([{ conflictos: [] }], periodoDePrueba), "");
+  assert.equal(M.avisoDeConflictos([], periodoDePrueba), "");
+  assert.equal(M.avisoDeConflictos(undefined, periodoDePrueba), "");
+});
+
+test("un conflicto avisa qué noches quedaron vendidas en los dos lados", () => {
+  const aviso = M.avisoDeConflictos(
+    [{ conflictos: [{ desde: "2027-03-10", hasta: "2027-03-14", motivo: "reserva" }] }],
+    periodoDePrueba,
+  );
+
+  assert.equal(
+    aviso,
+    ". Ojo: no pudimos bloquear 10/03/2027 – 14/03/2027 porque esas noches ya están ocupadas acá.",
+  );
+});
+
+test("con varios conflictos se dice cuántos son y cuáles", () => {
+  const aviso = M.avisoDeConflictos(
+    [
+      { conflictos: [{ desde: "2027-03-10", hasta: "2027-03-14" }] },
+      { conflictos: [{ desde: "2027-04-01", hasta: "2027-04-03" }] },
+    ],
+    periodoDePrueba,
+  );
+
+  assert.match(aviso, /no pudimos bloquear 2 períodos/);
+  assert.match(aviso, /10\/03\/2027 – 14\/03\/2027; 01\/04\/2027 – 03\/04\/2027/);
+});
