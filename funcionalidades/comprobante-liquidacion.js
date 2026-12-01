@@ -30,15 +30,31 @@ function documentoDe(parte) {
   return parte.dni ? `DNI ${parte.dni}` : "sin CUIT ni DNI cargado";
 }
 
+// Un par "término: valor" con una aclaración abajo, para los renglones que necesitan explicar de dónde sale
+// el número. La aclaración va dentro del mismo dd: así se lee junta y se imprime junta.
+function datoConAyuda(termino, valor, aclaracion) {
+  const [dt, dd] = dato(termino, valor);
+  if (aclaracion) {
+    const texto = document.createElement("span");
+    texto.className = "ayuda";
+    texto.textContent = aclaracion;
+    dd.append(document.createElement("br"), texto);
+  }
+  return [dt, dd];
+}
+
 // Los datos de la estadía que liquida, con el motivo por el que se liquida (una estadía, lo retenido de una
 // cancelación o de un no-show, o las noches extra de una extensión) y el período que corresponde a ese motivo:
 // en una extensión, las noches del comprobante son las noches extra, no las de la reserva original (#70).
 function mostrarEstadia(comprobante) {
   const reserva = comprobante.reserva;
   const motivo = LiquidacionesModelo.motivo(comprobante);
+  const estadoDeLaReserva = LiquidacionesModelo.estadoDeLaReserva(comprobante);
   const datos = [
     ...dato("Alojamiento", `${reserva.unidad.nombre} · ${reserva.unidad.localidad}, ${reserva.unidad.provincia}`),
     ...dato("Reserva", `N.º ${reserva.id}`),
+    // el estado final de la reserva solo si el backend lo manda: un renglón vacío no le dice nada a nadie
+    ...(estadoDeLaReserva === null ? [] : dato("Estado de la reserva", estadoDeLaReserva)),
     ...dato("Motivo", `${motivo.texto} · ${motivo.ayuda}`),
     ...dato(
       LiquidacionesModelo.tituloDelPeriodo(comprobante),
@@ -96,7 +112,94 @@ function mostrarPartes(comprobante) {
   if (comprobante.liquidada_en !== null) {
     partes.push(...dato("Fecha de liquidación", formatearFecha(comprobante.liquidada_en)));
   }
+
+  // La transacción con la que se pagó: es la prueba de que el dinero salió. El enlace al explorador lo arma el
+  // backend, que es el que sabe en qué red salió; si fue una simulación no hay enlace que dar y se aclara.
+  if (comprobante.transaccion !== null) {
+    const [dt, dd] = dato("Transacción", comprobante.transaccion.tx_hash);
+    dd.className = "hash-transaccion";
+    if (comprobante.transaccion.enlace !== null) {
+      const enlace = document.createElement("a");
+      enlace.href = comprobante.transaccion.enlace;
+      enlace.target = "_blank";
+      enlace.rel = "noopener";
+      enlace.className = "no-imprimir";
+      enlace.textContent = "Ver en BaseScan";
+      dd.append(" ", enlace);
+    } else if (comprobante.transaccion.simulado) {
+      const nota = document.createElement("span");
+      nota.className = "ayuda";
+      nota.textContent = "Pago simulado: no existe en el explorador de la red.";
+      dd.append(document.createElement("br"), nota);
+    }
+    partes.push(dt, dd);
+  }
   document.getElementById("datos-partes").replaceChildren(...partes);
+}
+
+// Por qué se retuvo lo que se retuvo: quién canceló, cuándo, con qué motivo, qué tramo de la política le tocó
+// y la política completa que había aceptado al reservar. En una estadía normal no hay nada de esto y la
+// sección no se muestra: el comprobante no tiene por qué hablar de una cancelación que no existió.
+function mostrarCancelacion(comprobante) {
+  const politica = LiquidacionesModelo.politicaAplicada(comprobante);
+  const cancelacion = comprobante.cancelacion ?? null;
+  const hayExcepcion = LiquidacionesModelo.hayExcepcion(comprobante);
+  if (politica === null && cancelacion === null && !hayExcepcion) {
+    return;
+  }
+
+  const datos = [];
+  if (cancelacion !== null) {
+    datos.push(
+      ...dato(
+        "Canceló",
+        `${LiquidacionesModelo.quienCancelo(cancelacion.por)} · ${formatearFecha(cancelacion.cuando)}`,
+      ),
+    );
+    if (cancelacion.motivo) {
+      datos.push(...dato("Motivo de la cancelación", cancelacion.motivo));
+    }
+  }
+
+  if (politica !== null) {
+    datos.push(
+      ...datoConAyuda(
+        "Política aplicada",
+        politica.porcentaje === null
+          ? politica.titulo
+          : `Se retuvo el ${formatearPorcentaje(politica.porcentaje)} de la seña`,
+        politica.ayuda,
+      ),
+    );
+    if (politica.aceptada.length > 0) {
+      datos.push(
+        ...datoConAyuda(
+          "Política aceptada",
+          politica.aceptada
+            .map((tramo) => `${tramo.etiqueta}: ${formatearPorcentaje(tramo.porcentaje)}`)
+            .join(" · "),
+          "Es la política que el huésped aceptó al reservar: cuánto de la seña se retiene según cuándo cancele.",
+        ),
+      );
+    }
+  }
+
+  // Lo que el propietario eligió devolverle de su parte (#65). En el detalle está como importe; acá, cuándo lo
+  // decidió, que es lo que explica por qué una cancelada se liquidó por menos de lo que la política retuvo.
+  if (hayExcepcion) {
+    datos.push(
+      ...datoConAyuda(
+        "Excepción del propietario",
+        formatearPrecio(comprobante.excepcion),
+        comprobante.excepcion_en
+          ? `El propietario decidió devolvérselos al huésped el ${formatearFecha(comprobante.excepcion_en)}, de su propia parte.`
+          : null,
+      ),
+    );
+  }
+
+  document.getElementById("datos-cancelacion").replaceChildren(...datos);
+  document.getElementById("seccion-cancelacion").hidden = false;
 }
 
 // El detalle: una fila por concepto, con el importe a la derecha. El orden y los signos salen del modelo.
@@ -165,7 +268,16 @@ async function cargarComprobante(rol) {
     `N.º ${comprobante.numero} · emitido el ${formatearFecha(comprobante.creado_en)}`;
   mostrarEstadia(comprobante);
   mostrarPartes(comprobante);
+  mostrarCancelacion(comprobante);
   mostrarDetalle(comprobante);
+
+  // Sin CUIT el administrador no va a poder facturar su comisión aparte (RF-19): mejor que se entere acá
+  const avisoFacturar = LiquidacionesModelo.avisoParaFacturar(comprobante);
+  if (avisoFacturar !== null) {
+    const aviso = document.getElementById("aviso-facturar");
+    aviso.textContent = avisoFacturar;
+    aviso.hidden = false;
+  }
 
   // Si está retenida por deuda, se dice en el comprobante: no se liquida lo que todavía no se cobró (RN-16)
   if (comprobante.faltante !== null) {

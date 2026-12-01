@@ -77,6 +77,12 @@
           <dl id="datos-partes" class="datos-comprobante"></dl>
         </section>
 
+        <!-- Solo en una cancelación o un no-show: por qué se retuvo lo que se retuvo -->
+        <section id="seccion-cancelacion" aria-labelledby="titulo-cancelacion" hidden>
+          <h2 id="titulo-cancelacion">La cancelación</h2>
+          <dl id="datos-cancelacion" class="datos-comprobante"></dl>
+        </section>
+
         <section aria-labelledby="titulo-detalle">
           <h2 id="titulo-detalle">El detalle</h2>
           <table class="tabla-comprobante">
@@ -90,6 +96,7 @@
           </table>
         </section>
 
+        <p id="aviso-facturar" class="aviso-facturar" hidden></p>
         <p id="aviso-retenida" class="aviso-retenida" hidden></p>
         <p class="sin-valor-fiscal">Comprobante sin valor fiscal</p>
       </article>

@@ -302,3 +302,29 @@ main {
     break-inside: avoid;
   }
 }
+
+/* El aviso de los datos que le faltan al administrador para facturar su comisión aparte (RF-19). No es un
+   error como el de la retenida: es algo que tiene que ir a cargar, así que se ve pero no alarma. */
+.aviso-facturar {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  border-left: 3px solid var(--color-warning, #b45309);
+  background: var(--color-warning-light, #fef3c7);
+  color: var(--color-warning-text, #78350f);
+  font-size: 0.9rem;
+}
+
+/* El hash de la transacción: largo y sin espacios, tiene que poder cortarse en cualquier lado */
+.hash-transaccion {
+  overflow-wrap: anywhere;
+  font-size: 0.82rem;
+}
+
+/* La aclaración de un renglón del comprobante, abajo del valor */
+.datos-comprobante .ayuda {
+  display: inline-block;
+  margin-top: 2px;
+  font-size: 0.82rem;
+  color: var(--color-text-muted);
+}
