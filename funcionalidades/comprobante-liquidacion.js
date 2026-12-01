@@ -49,10 +49,12 @@ function datoConAyuda(termino, valor, aclaracion) {
 function mostrarEstadia(comprobante) {
   const reserva = comprobante.reserva;
   const motivo = LiquidacionesModelo.motivo(comprobante);
+  const estadoDeLaReserva = LiquidacionesModelo.estadoDeLaReserva(comprobante);
   const datos = [
     ...dato("Alojamiento", `${reserva.unidad.nombre} · ${reserva.unidad.localidad}, ${reserva.unidad.provincia}`),
     ...dato("Reserva", `N.º ${reserva.id}`),
-    ...dato("Estado de la reserva", LiquidacionesModelo.estadoDeLaReserva(comprobante) ?? "—"),
+    // el estado final de la reserva solo si el backend lo manda: un renglón vacío no le dice nada a nadie
+    ...(estadoDeLaReserva === null ? [] : dato("Estado de la reserva", estadoDeLaReserva)),
     ...dato("Motivo", `${motivo.texto} · ${motivo.ayuda}`),
     ...dato(
       LiquidacionesModelo.tituloDelPeriodo(comprobante),
