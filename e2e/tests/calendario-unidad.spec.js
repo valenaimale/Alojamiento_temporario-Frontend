@@ -33,3 +33,30 @@ test('el calendario de la unidad carga y muestra los calendarios de Booking y Ai
   await expect(calendario.errorDelCalendario).toBeEmpty();
   await expect(calendario.formularioCalendario()).toBeVisible();
 });
+
+// Las noches que bloqueó un calendario de Booking o Airbnb no se liberan acá (el back responde 409): la próxima
+// lectura las volvería a bloquear. Ni la lista ni el panel de las fechas elegidas ofrecen "Liberar".
+test('un bloqueo que viene de un calendario externo no se ofrece para liberar', async ({ page }) => {
+  // Arrange: la lista de bloqueos trae uno sincronizado (en el E2E no se baja un calendario de internet)
+  await new PaginaInicioSesion(page).ingresarComo('propietaria');
+  const unidadId = await idDeLaCabania(page);
+  const noche = new Date(Date.now() + 20 * 24 * 3600 * 1000).toISOString().slice(0, 10);
+  await page.route('**/unidades/bloqueos?id=*', (ruta) => ruta.fulfill({
+    json: {
+      bloqueos: [{
+        id: 9001, fecha_desde: noche, fecha_hasta: noche, motivo: 'reserva_externa',
+        detalle: 'Airbnb: Reservado', creado_por: 'Ana Pérez', calendario: 'Airbnb',
+      }],
+    },
+  }));
+  const calendario = new PaginaCalendarioUnidad(page);
+
+  // Act: elige esas noches desde la lista de fechas bloqueadas
+  await calendario.abrir(unidadId);
+  await calendario.verFechasDelBloqueo();
+
+  // Assert
+  await expect(calendario.panelDeLaSeleccion).toContainText('Viene del calendario de Airbnb');
+  await expect(calendario.panelDeLaSeleccion.getByRole('button', { name: /Liberar/ })).toHaveCount(0);
+  await expect(calendario.listaDeBloqueos.getByRole('button', { name: /Liberar/ })).toHaveCount(0);
+});

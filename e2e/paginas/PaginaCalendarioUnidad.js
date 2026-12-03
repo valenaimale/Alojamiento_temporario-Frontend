@@ -8,6 +8,14 @@ class PaginaCalendarioUnidad {
     this.errorDeCarga = page.locator('#mensaje-error');
     this.errorDelCalendario = page.locator('#error-calendario');
     this.seccionCalendarios = page.locator('#seccion-calendarios');
+    this.listaDeBloqueos = page.locator('#lista-bloqueos');
+    this.panelDeLaSeleccion = page.locator('#detalle-seleccion');
+  }
+
+  // Despliega "Fechas bloqueadas" y elige las noches del primer bloqueo con su botón "Ver fechas"
+  async verFechasDelBloqueo() {
+    await this.page.locator('summary', { hasText: 'Fechas bloqueadas' }).click();
+    await this.listaDeBloqueos.getByRole('button', { name: 'Ver fechas' }).first().click();
   }
 
   // Abre el calendario de la unidad (la sesión ya tiene que estar iniciada)

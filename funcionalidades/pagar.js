@@ -106,7 +106,8 @@ function actualizarBotonPago() {
     : estadoDelPago.cotizacion?.simulado ? 'Pagar (simulado)'
     : estadoDelPago.tipo === 'saldo' ? 'Pagar el saldo'
     : estadoDelPago.reserva?.cambio_de_reserva_id ? 'Pagar el cambio de fechas'
-    : estadoDelPago.reserva?.extiende_reserva_id ? 'Pagar la extensión' : 'Pagar la seña';
+    : estadoDelPago.reserva?.extiende_reserva_id ? 'Pagar la extensión'
+    : esPagoTotal(estadoDelPago.reserva) ? 'Pagar el total' : 'Pagar la seña';
 }
 
 // Traduce los errores HTTP y conserva el hash si la sesión vence.
@@ -172,11 +173,10 @@ function mostrarResumenPago() {
     : 'Tu plata queda guardada en el contrato hasta que registren tu ingreso.';
 }
 
-// Si la seña de la reserva es el total (reservó con 5 días o menos, #75 del back). Una extensión no cuenta: tiene su propio texto.
+// Si la seña de la reserva es el total (reservó con 5 días o menos, #75 del back): la regla está en PagosModelo,
+// la misma que usa Mis reservas
 function esPagoTotal(reserva) {
-  if (!reserva || reserva.extiende_reserva_id || reserva.cambio_de_reserva_id) return false;
-  const sena = Number(reserva.importe_sena);
-  return Number.isFinite(sena) && sena > 0 && sena === Number(reserva.importe_total);
+  return PagosModelo.esPagoTotal(reserva);
 }
 
 // Presenta pesos, ETH exacto y tipo de cambio del servidor antes de firmar.
@@ -206,7 +206,8 @@ function mostrarCotizacionPago() {
       ? `El plazo del saldo venció el ${texto}: la reserva se cancela sola.`
       : pago.tipo === 'saldo'
         ? `Pagá el saldo hasta el ${texto}, a las 23:59 (hora argentina).`
-        : `${esCambio ? 'Pagá el cambio antes del' : esExtension ? 'Pagá la extensión antes del' : 'Pagá la seña antes del'} ${texto}${soloFecha ? '.' : ' (hora argentina).'}`;
+        : `${esCambio ? 'Pagá el cambio antes del' : esExtension ? 'Pagá la extensión antes del'
+          : esPagoTotal(estadoDelPago.reserva) ? 'Pagá el total antes del' : 'Pagá la seña antes del'} ${texto}${soloFecha ? '.' : ' (hora argentina).'}`;
   }
   if (pago.tipo === 'sena') iniciarCuentaPago();
 }
@@ -222,7 +223,8 @@ function actualizarCuentaPago() {
     ? PagosModelo.tiempoRestante(reserva.vence_en) : null;
   nodo.hidden = !restante;
   if (!restante) return;
-  const que = reserva.cambio_de_reserva_id ? 'el cambio de fechas' : reserva.extiende_reserva_id ? 'la extensión' : 'la seña';
+  const que = reserva.cambio_de_reserva_id ? 'el cambio de fechas' : reserva.extiende_reserva_id ? 'la extensión'
+    : esPagoTotal(reserva) ? 'el total' : 'la seña';
   if (restante.ms > 0) {
     nodo.textContent = `Te quedan ${restante.texto} para pagar ${que}.`;
     return;
@@ -322,7 +324,9 @@ async function confirmarPagoEnviado() {
   try { sessionStorage.removeItem(clavePagoPendiente()); } catch { /* El backend ya registró el pago. */ }
   mostrarPasoPago(3, estadoDelPago.reserva.cambio_de_reserva_id
     ? 'Pago del cambio registrado. Revisá las fechas actualizadas en Mis reservas.'
-    : estadoDelPago.tipo === 'sena' ? 'Seña registrada. Tu reserva está confirmada.' : 'Saldo registrado. Tu pago está completo.');
+    : estadoDelPago.tipo === 'sena'
+      ? (esPagoTotal(estadoDelPago.reserva) ? 'Pago registrado. Tu reserva está confirmada y paga.' : 'Seña registrada. Tu reserva está confirmada.')
+      : 'Saldo registrado. Tu pago está completo.');
   elementoPago('aviso-pago').textContent = resultado?.ok || 'Pago registrado correctamente.';
   elementoPago('ayuda-transaccion').textContent = estadoDelPago.pendiente.simulado ? 'Este identificador corresponde a la simulación; no existe una transacción en blockchain.' : 'Podés consultar el comprobante de la transacción en BaseScan.';
   elementoPago('volver-confirmado').hidden = false;
@@ -521,6 +525,9 @@ async function cargarPaginaPago() {
       }
     }
     if (!estadoDelPago.reserva) throw errorPantallaPago('No encontramos esta reserva en tu cuenta. Volvé a Mis reservas.');
+    if (tipo === 'sena' && esPagoTotal(estadoDelPago.reserva)) {
+      elementoPago('titulo-pago').textContent = 'Confirmá tu reserva pagando el total';
+    }
     if (estadoDelPago.reserva.cambio_de_reserva_id) {
       if (tipo !== 'sena') throw errorPantallaPago('El cambio de fechas se paga en un solo pago. Abrilo desde Mis reservas.');
       elementoPago('titulo-pago').textContent = 'Pagar el cambio de fechas';

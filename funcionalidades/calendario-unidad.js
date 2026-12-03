@@ -365,16 +365,26 @@
         c.append(
           el("h3", "Bloqueada · " + motivos[bloqueo.motivo]),
           el("p", periodo(bloqueo.fecha_desde, bloqueo.fecha_hasta)),
-          el("p", "Bloqueó " + bloqueo.creado_por),
-        );
-        if (bloqueo.detalle) c.append(el("p", bloqueo.detalle));
-        c.append(
-          boton(
-            "Liberar este bloqueo completo",
-            () => liberar(bloqueo),
-            "boton-texto",
+          el(
+            "p",
+            bloqueo.calendario
+              ? "Viene del calendario de " + bloqueo.calendario
+              : "Bloqueó " + bloqueo.creado_por,
           ),
         );
+        if (bloqueo.detalle) c.append(el("p", bloqueo.detalle));
+        //igual que en la lista: lo que sincroniza un calendario externo se libera en esa plataforma, no acá
+        if (bloqueo.calendario) {
+          c.append(el("p", "Para liberar estas noches, liberalas en esa plataforma o borrá el calendario."));
+        } else {
+          c.append(
+            boton(
+              "Liberar este bloqueo completo",
+              () => liberar(bloqueo),
+              "boton-texto",
+            ),
+          );
+        }
         $("detalle-seleccion").append(c);
       }
       if (prefill) {

@@ -264,7 +264,7 @@ test('el saldo a tiempo muestra el último día hasta las 23:59', async () => {
 // Reservando con 5 días o menos la seña es el total (#75 del back): se muestra como "Total a pagar"
 test('una reserva de pago total se cobra como total', async () => {
   // Arrange
-  const p = pagina({reservas: [reserva({importe_total: '210000.00', importe_sena: '210000.00'})]});
+  const p = pagina({reservas: [reserva({importe_total: '210000.00', importe_sena: '210000.00'})], cotizacion: real()});
 
   // Act
   await p.cargarPaginaPago();
@@ -272,6 +272,10 @@ test('una reserva de pago total se cobra como total', async () => {
   // Assert
   assert.equal(p.get('concepto-pago').textContent, 'Total a pagar');
   assert.equal(p.get('fila-sena-reserva').hidden, true);
+  //ningún texto habla de seña: lo que se paga es el total
+  assert.equal(p.get('boton-pagar').textContent, 'Pagar el total');
+  assert.equal(p.get('titulo-pago').textContent, 'Confirmá tu reserva pagando el total');
+  assert.doesNotMatch(p.get('plazo-pago').textContent, /seña/);
 });
 test('202 se pausa a los dos minutos y Volver a verificar conserva el hash',async()=>{
   let estado=202;

@@ -117,6 +117,11 @@ function armarTarjeta(liquidacion) {
       ),
     );
   }
+  // Lo que le devolvió al huésped de su parte (#65 del back): sale de lo suyo, así que sin este renglón la cuenta no
+  // cierra. Una excepción de 0 es no haber devuelto nada y no se muestra (lo mismo que hace el comprobante).
+  if (liquidacion.excepcion != null && Number(liquidacion.excepcion) > 0) {
+    detalle.append(lineaDeDetalle("Excepción devuelta al huésped", liquidacion.excepcion, "-"));
+  }
   item.appendChild(lineaDeDetalle("Te queda", liquidacion.importe_propietario, "="));
   const desglose = document.createElement('details');
   desglose.className = 'desglose-liquidacion';

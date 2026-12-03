@@ -184,6 +184,14 @@ const PagosModelo = (() => {
     return 'No pudimos completar este paso. Revisá la conexión y volvé a intentar; si ya enviaste el pago, consultá su estado.';
   }
 
+  // Si la seña de la reserva es el total (reservó con 5 días o menos, #75 del back): se paga todo junto y no queda saldo.
+  // Una extensión o un cambio de fechas no cuentan: también se pagan enteros, pero tienen sus propios textos.
+  function esPagoTotal(reserva) {
+    if (!reserva || reserva.extiende_reserva_id || reserva.cambio_de_reserva_id) return false;
+    const sena = Number(reserva.importe_sena);
+    return Number.isFinite(sena) && sena > 0 && sena === Number(reserva.importe_total);
+  }
+
   // Muestra solo acciones respaldadas por el estado y los importes que informó el servidor.
   function estadoPagoReserva(reserva, ahora = Date.now()) {
     const estado = (texto, tipo = null, accion = null, clase = 'estado-pendiente') => ({ texto, tipo, accion, clase });
@@ -204,7 +212,8 @@ const PagosModelo = (() => {
       if (Number.isNaN(expira)) return estado('Consultá el vencimiento de tu reserva', null, null, 'estado-no-publicada');
       if (expira !== null && expira <= ahora) return estado('Plazo para pagar vencido', null, null, 'estado-no-publicada');
       if (confirmado('sena')) return estado('Seña pagada; actualizando reserva', null, null, 'estado-publicada');
-      return reserva.puede_pagar === true ? estado('Seña pendiente', 'sena', 'Pagar la seña') : estado('Seña no habilitada para pagar');
+      if (reserva.puede_pagar !== true) return estado('Seña no habilitada para pagar');
+      return esPagoTotal(reserva) ? estado('Pago pendiente', 'sena', 'Pagar el total') : estado('Seña pendiente', 'sena', 'Pagar la seña');
     }
     if (confirmado('saldo')) return estado('Pago completo', null, null, 'estado-publicada');
     if (reserva.saldo != null) {
@@ -246,6 +255,6 @@ const PagosModelo = (() => {
     return {...datos, pagado: {...datos.pagado}, devolucion_wei: BigInt(datos.devolucion_wei), explicacion};
   }
 
-  return { RED, identificador, normalizarCancelacion, normalizarCotizacion, normalizarCotizacionGrupal, pesosAWei, weiAPesos, formatearEth, mensajeErrorPago, estadoPagoReserva, vencimiento, tiempoRestante, saldoVencido };
+  return { RED, identificador, normalizarCancelacion, normalizarCotizacion, normalizarCotizacionGrupal, pesosAWei, weiAPesos, formatearEth, mensajeErrorPago, esPagoTotal, estadoPagoReserva, vencimiento, tiempoRestante, saldoVencido };
 })();
 if (typeof module !== 'undefined') module.exports = PagosModelo;
