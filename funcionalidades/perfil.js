@@ -32,7 +32,7 @@ async function cargarPerfil() {
     if (usuario.rol === 'huesped') {   // un huésped se puede hacer propietario sin crear otra cuenta
         document.getElementById('enlace-hacerme-propietario').hidden = false;
     }
-    if (usuario.rol === 'propietario' || usuario.rol === 'administrador') {   // los dos tienen datos fiscales y cuenta bancaria
+    if (usuario.rol === 'propietario' || usuario.rol === 'administrador') {   // los dos tienen datos fiscales y billetera de cobro
         cargarDatosFiscales();
     }
 }
@@ -57,11 +57,7 @@ async function cargarDatosFiscales() {
 
     const fiscales = resultado.datos_fiscales;
 
-    // la cuenta bancaria se carga siempre (va primero porque el bloque de abajo puede cortar con return)
-    document.getElementById('banco-cbu').textContent = fiscales.cbu;
-    document.getElementById('banco-alias').textContent = fiscales.alias ?? 'Sin alias';   // el alias es opcional
-    document.getElementById('banco-titular').textContent = fiscales.titular_cuenta;
-    document.getElementById('seccion-cuenta-bancaria').hidden = false;
+    // la billetera se carga siempre (va primero porque el bloque de abajo puede cortar con return)
     mostrarBilletera(fiscales.billetera);
 
     document.getElementById('seccion-datos-fiscales').hidden = false;

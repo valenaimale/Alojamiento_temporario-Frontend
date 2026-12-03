@@ -27,6 +27,25 @@ test('registrarse lleva a "Revisá tu mail" con el mail y el reenvío', async ({
   await expect(registro.botonReenviar).toBeVisible();
 });
 
+// Un propietario se registra solo con sus datos y su billetera: ya no se pide cuenta bancaria (CBU, alias, titular)
+test('el registro de propietario no pide cuenta bancaria y se completa con la billetera', async ({ page }) => {
+  // Arrange
+  const registro = new PaginaRegistro(page);
+  const persona = personaNueva();
+  await registro.abrir('propietario');
+  await expect(page.getByText('Cuenta bancaria')).toHaveCount(0);
+  await expect(page.getByLabel(/CBU/)).toHaveCount(0);
+  await page.getByLabel('No, no cobro IVA').check();
+  await page.getByLabel('Dirección de tu billetera').fill('0x70997970C51812dc3A010C7d01b50e0d17dc79C8');
+
+  // Act
+  await registro.registrarse(persona);
+
+  // Assert: el back lo acepta sin CBU
+  await expect(page).toHaveURL(/\/post-registro\.html$/);
+  await expect(registro.mensaje).toHaveText(`Te enviamos un mail a ${persona.mail}. Abrí el enlace para crear tu cuenta.`);
+});
+
 // Reenviar responde siempre lo mismo (el back no revela si hay un registro pendiente)
 test('reenviar el mail responde sin revelar nada', async ({ page }) => {
   // Arrange
