@@ -74,7 +74,9 @@ test('reducir una estadía descuenta del saldo y conserva la retención', async 
   const {reservas, id} = await reservarLoft(page, inicio, 4);
   // Act.
   await reservas.cotizarFechas(id, diasDesdeHoy(inicio), diasDesdeHoy(inicio + 3));
-  await expect(reservas.resumenCambio(id)).toContainText(/Saldo nuevo:.*192.100.*Retención:.*5.100/);
+  await expect(reservas.resumenCambio(id)).toContainText('Acortás tu estadía: de 4 a 3 noches');
+  await expect(reservas.lineaCambio(id, 'saldo_nuevo')).toContainText('192.100');
+  await expect(reservas.lineaCambio(id, 'retencion')).toContainText('5.100');
   await reservas.confirmarCambioSinPago(id);
   // Assert.
   await expect(reservas.estadoCambio(id)).toContainText('Cambio aplicado');
@@ -91,7 +93,9 @@ test('correr una estadía actualiza ingreso y egreso sin pago adicional', async 
   const {reservas, id} = await reservarLoft(page, inicio, 3);
   // Act.
   await reservas.cotizarFechas(id, diasDesdeHoy(inicio + 2), diasDesdeHoy(inicio + 5));
-  await expect(reservas.resumenCambio(id)).toContainText(/A pagar ahora:.*0,00.*Saldo nuevo:.*204.000/);
+  await expect(reservas.lineaCambio(id, 'a_pagar_ahora')).toContainText('0,00');
+  await expect(reservas.lineaCambio(id, 'saldo_nuevo')).toContainText('204.000');
+  await expect(reservas.resumenCambio(id)).toContainText('No pagás nada ahora');
   await reservas.confirmarCambioSinPago(id);
   // Assert.
   await expect(reservas.estadoCambio(id)).toContainText('Cambio aplicado');
@@ -115,4 +119,25 @@ test('rechaza una reducción que requeriría devolver dinero ya pagado', async (
   await reservas.abrir();
   await reservas.abrirCambio(id);
   await expect(reservas.egresoCambio(id)).toHaveValue(diasDesdeHoy(inicio + 3));
+});
+
+// La ayuda del cambio de fechas se abre desde "Modificar fechas" y deja probar fechas con la reserva, sin cambiarla.
+test('la ayuda del cambio de fechas cotiza con la reserva del huésped sin modificarla', async ({page}, info) => {
+  // Arrange.
+  const inicio = 180 + info.retry * 5;
+  const {reservas, id} = await reservarLoft(page, inicio, 4);
+  await reservas.abrirCambio(id);
+  await expect(reservas.ayudaCambio(id)).toHaveAttribute('href', '../ayuda/cambio-de-fechas.html');
+  // Act.
+  await page.goto('/vistas/ayuda/cambio-de-fechas.html');
+  await page.getByLabel('Tu reserva', {exact: true}).selectOption(String(id));
+  await page.getByLabel('Nuevo egreso').fill(diasDesdeHoy(inicio + 3));
+  await page.getByRole('button', {name: 'Consultar', exact: true}).click();
+  // Assert: la misma cuenta que en Mis reservas, y la reserva sigue igual.
+  const cotizacion = page.getByTestId('cotizacion-simulador');
+  await expect(cotizacion).toContainText('Acortás tu estadía: de 4 a 3 noches');
+  await expect(cotizacion.locator('[data-campo="retencion"] dd')).toContainText('$');
+  await reservas.abrir();
+  await reservas.abrirCambio(id);
+  await expect(reservas.egresoCambio(id)).toHaveValue(diasDesdeHoy(inicio + 4));
 });

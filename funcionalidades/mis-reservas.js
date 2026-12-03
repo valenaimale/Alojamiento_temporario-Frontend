@@ -478,7 +478,7 @@ function tarjetaDeReserva(reserva) {
     cuerpo.append(aviso);
   }
   mostrarCancelacion(reserva, cuerpo);
-  mostrarCambioDeFechas(reserva, cuerpo);
+  mostrarCambioDeFechas(reserva, cuerpo, reservasActuales); // con todas: en una grupal, para la fecha del saldo del grupo
   mostrarExpirada(reserva, cuerpo);
   mostrarPagoDeReserva(reserva, cuerpo, datos);
   mostrarExtensiones(reserva, cuerpo);

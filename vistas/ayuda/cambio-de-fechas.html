@@ -1,0 +1,228 @@
+<!doctype html>
+<!-- Cómo funciona el cambio de fechas de una reserva: los tres casos, qué se paga y cuándo, qué se retiene, la reserva
+     grupal y cuándo no se puede, con ejemplos. Es pública; con sesión, el huésped puede probar fechas con sus reservas
+     (ayuda-cambio-fechas.js). Las reglas salen de docs/api/cambio-de-fechas.md y de las decisiones #79 y #81 a #83 de
+     docs/pagos-decisiones.md del back: si cambia una regla, hay que cambiarla también acá. -->
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Cómo cambiar las fechas de tu reserva</title>
+    <meta name="description" content="Qué pasa con la plata si extendés, acortás o movés tu reserva, y cómo probarlo antes de confirmar." />
+    <link rel="stylesheet" href="../../estilos/style.css" />
+    <link rel="stylesheet" href="../../estilos/haylugar.css" />
+    <link rel="stylesheet" href="../../estilos/ayuda-pagos.css" />
+    <link rel="stylesheet" href="../../estilos/cambio-de-fechas.css" />
+    <link rel="icon" href="../../imagenes/marca.svg" type="image/svg+xml" />
+    <script src="../../funcionalidades/sesion.js" defer></script>
+    <script src="../../funcionalidades/menu.js" defer></script>
+    <script src="../../funcionalidades/unidades-comun.js" defer></script>
+    <script src="../../funcionalidades/cambiar-fechas.js" defer></script>
+    <script src="../../funcionalidades/ayuda-cambio-fechas.js" defer></script>
+    <script src="../../funcionalidades/interfaz.js" defer></script>
+  </head>
+  <body class="ayuda-pagos ayuda-cambio-fechas">
+    <header class="site-header">
+      <a class="marca" href="../homes/index-sin-sesion.html" aria-label="HayLugar, inicio"><svg viewBox="0 0 32 36" fill="none" aria-hidden="true"><path d="M5 31V13L16 5l11 8v18H5Z" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" /><path d="M12 31V19h8v12M20 24h.5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" /></svg><span>HayLugar</span></a>
+      <nav id="menu" aria-label="Principal"></nav>
+      <a href="../perfil/perfil.html" class="enlace-perfil" id="enlace-perfil" hidden>Mi perfil</a>
+      <p class="acceso" id="acceso" hidden>
+        <a href="../ayuda/pagos.html" class="enlace-ayuda">Cómo pagar</a>
+        <a href="../sesion/inicio-sesion.html" class="boton boton-outline">Iniciar sesión</a>
+        <a href="../registros/pre-registro.html" class="boton boton-primario">Registrarme</a>
+      </p>
+    </header>
+
+    <main>
+      <p><a href="../reservas/mis-reservas.html">← Mis reservas</a></p>
+      <h1>Cómo cambiar las fechas de tu reserva</h1>
+      <p class="subtitulo">
+        Desde <strong>Mis reservas → Modificar fechas</strong> podés extender, acortar o mover tu estadía, hasta el día
+        anterior al ingreso. Antes de confirmar te mostramos el total nuevo, lo que se retiene, lo que pagás en el momento y
+        el saldo que te queda. Consultar no cambia nada.
+      </p>
+
+      <aside class="nota-ayuda resumen-cambio" aria-label="En resumen">
+        <strong>En resumen</strong>
+        <ul>
+          <li>Si el total <strong>sube</strong>, la diferencia se suma a tu saldo, o la pagás en el momento si ya no queda saldo por pagar.</li>
+          <li>Si el total <strong>baja</strong>, se descuenta de tu saldo. Al acortar, se retiene una parte de la seña de las noches que liberás.</li>
+          <li><strong>Un cambio nunca devuelve plata.</strong> Si ya pagaste más de lo que costaría la reserva nueva, el cambio no se puede hacer.</li>
+          <li>La <strong>fecha de cobro del saldo</strong> se vuelve a calcular: 5 días antes del ingreso nuevo.</li>
+        </ul>
+      </aside>
+
+      <nav class="indice-ayuda" aria-label="Secciones">
+        <a class="boton boton-outline" href="#casos">Los tres casos</a>
+        <a class="boton boton-outline" href="#cuando-pagas">Qué pagás y cuándo</a>
+        <a class="boton boton-outline" href="#retencion">Qué se retiene</a>
+        <a class="boton boton-outline" href="#ejemplos">Ejemplos</a>
+        <a class="boton boton-outline" href="#grupal">Reserva grupal</a>
+        <a class="boton boton-outline" href="#probar">Probalo con tu reserva</a>
+      </nav>
+
+      <section class="tarjeta seccion-rol" id="casos" aria-labelledby="titulo-casos">
+        <h2 id="titulo-casos">Los tres casos</h2>
+        <p>No tenés que elegir el caso: lo reconocemos solos según las fechas nuevas.</p>
+        <div class="tabla-ayuda" role="region" aria-label="Los tres casos de cambio de fechas" tabindex="0">
+          <table>
+            <thead><tr><th scope="col">Caso</th><th scope="col">Fechas nuevas</th><th scope="col">Qué pasa con la plata</th></tr></thead>
+            <tbody>
+              <tr><td><strong>Extender</strong></td><td>El mismo ingreso y una salida más tarde.</td><td>Pagás las noches que sumás.</td></tr>
+              <tr><td><strong>Acortar</strong></td><td>Dentro de las fechas que ya tenés, con menos noches.</td><td>El total baja y se descuenta de tu saldo, pero se <a href="#retencion">retiene</a> una parte de la seña de las noches que liberás.</td></tr>
+              <tr><td><strong>Mover</strong></td><td>Cualquier otro cambio: otro ingreso, con las mismas noches o con otra cantidad.</td><td>Se calcula el total de las fechas nuevas. Si sube, pagás la diferencia; si baja, se descuenta de tu saldo, <strong>sin retención</strong>.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="ayuda">
+          El total nuevo se calcula como al reservar: el precio de cada noche y, si corresponde, el descuento por estadía larga
+          sobre la estadía completa. La cantidad de personas no cambia.
+        </p>
+      </section>
+
+      <section class="tarjeta seccion-rol" id="cuando-pagas" aria-labelledby="titulo-cuando">
+        <h2 id="titulo-cuando">Qué pagás y cuándo</h2>
+        <div class="tabla-ayuda" role="region" aria-label="Qué pagás según tu situación" tabindex="0">
+          <table>
+            <thead><tr><th scope="col">Tu situación</th><th scope="col">Qué pasa al confirmar</th></tr></thead>
+            <tbody>
+              <tr><td>El total sube y todavía no pagaste el saldo</td><td>La diferencia <strong>se suma al saldo</strong>. No pagás nada ahora: lo pagás todo junto hasta la fecha de cobro.</td></tr>
+              <tr><td>El total sube y ya pagaste el saldo (o pagaste el total al reservar)</td><td><strong>Pagás la diferencia en el momento.</strong></td></tr>
+              <tr><td>El ingreso nuevo queda a 5 días o menos</td><td>La fecha de cobro nueva ya llegó: <strong>pagás en el momento todo lo que falta</strong> (la diferencia más el saldo pendiente).</td></tr>
+              <tr><td>El total baja y todavía no pagaste el saldo</td><td>Se <strong>descuenta del saldo</strong>. No pagás nada ahora.</td></tr>
+              <tr><td>El total baja por debajo de lo que ya pagaste</td><td><strong>El cambio no se puede hacer</strong>: un cambio nunca devuelve plata. Pasa casi siempre con el saldo ya pagado.</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <h3>Si hay que pagar en el momento</h3>
+        <p>
+          Al confirmar vas a la pantalla de pago, igual que con una seña: tenés <strong>10 minutos</strong> y las noches nuevas
+          quedan guardadas para vos. Cuando se confirma el pago, tu reserva pasa a las fechas nuevas. Si no pagás a tiempo, el
+          cambio se cae y <strong>tu reserva sigue exactamente como estaba</strong>.
+        </p>
+        <p>Mientras un cambio espera el pago, no podés pedir otro ni pagar el saldo suelto: el pago del cambio ya lo incluye.</p>
+        <h3>La fecha de cobro del saldo</h3>
+        <p>
+          El saldo se paga hasta la <strong>fecha de cobro</strong>, 5 días antes del ingreso, hasta las 23:59. Si movés el
+          ingreso, la fecha de cobro se mueve con él, y los recordatorios por mail se cuentan desde la fecha nueva.
+        </p>
+      </section>
+
+      <section class="tarjeta seccion-rol" id="retencion" aria-labelledby="titulo-retencion">
+        <h2 id="titulo-retencion">Qué se retiene al acortar</h2>
+        <p>
+          Acortar la estadía es como cancelar algunas noches. Por eso se aplica la <strong>política de cancelación</strong>
+          del alojamiento, pero solo sobre la parte de la seña que corresponde a las noches que liberás:
+        </p>
+        <p class="formula-ayuda"><strong>Retención</strong> = % del tramo × seña × (lo que costaban las noches que liberás ÷ total anterior)</p>
+        <p>
+          El <strong>% del tramo</strong> depende de cuántos días faltan para tu fecha de cobro actual: más de 30, de 15 a 30 o
+          menos de 15. Cada alojamiento define sus porcentajes; los ves en el detalle antes de reservar.
+        </p>
+        <div class="tabla-ayuda" role="region" aria-label="Ejemplo de retención" tabindex="0">
+          <table>
+            <caption>Ejemplo: 5 noches a $ 70.000, seña del 20 %, liberás 1 noche, tramo del 50 %</caption>
+            <tbody>
+              <tr><th scope="row">Total anterior</th><td>$ 350.000</td></tr>
+              <tr><th scope="row">Seña pagada (20 %)</th><td>$ 70.000</td></tr>
+              <tr><th scope="row">Noches que liberás</th><td>1 noche, $ 70.000: la quinta parte del total</td></tr>
+              <tr><th scope="row">Retención</th><td>50 % × $ 70.000 × 1/5 = <strong>$ 7.000</strong></td></tr>
+              <tr><th scope="row">Total nuevo</th><td>$ 280.000 (4 noches)</td></tr>
+              <tr><th scope="row">Saldo que te queda</th><td>$ 280.000 + $ 7.000 − $ 70.000 ya pagados = <strong>$ 217.000</strong></td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="ayuda">Mover la estadía (sin acortarla dentro de tus fechas) no tiene retención, aunque el total baje.</p>
+      </section>
+
+      <section class="tarjeta seccion-rol" id="ejemplos" aria-labelledby="titulo-ejemplos">
+        <h2 id="titulo-ejemplos">Ejemplos</h2>
+        <p>
+          Una reserva de <strong>5 noches a $ 70.000</strong> (total $ 350.000), con la seña del 20 % pagada ($ 70.000) y un
+          saldo de $ 280.000. Sin descuentos por estadía larga.
+        </p>
+        <div class="tabla-ayuda" role="region" aria-label="Ejemplos de cambios" tabindex="0">
+          <table>
+            <thead><tr><th scope="col">Cambio</th><th scope="col">Total nuevo</th><th scope="col">Se retiene</th><th scope="col">Pagás ahora</th><th scope="col">Saldo que te queda</th></tr></thead>
+            <tbody>
+              <tr><td>Extender 1 noche</td><td>$ 420.000</td><td>$ 0</td><td>$ 0</td><td>$ 350.000</td></tr>
+              <tr><td>Acortar 1 noche (tramo del 50 %)</td><td>$ 280.000</td><td>$ 7.000</td><td>$ 0</td><td>$ 217.000</td></tr>
+              <tr><td>Mover 3 días, con el mismo precio por noche</td><td>$ 350.000</td><td>$ 0</td><td>$ 0</td><td>$ 280.000</td></tr>
+              <tr><td>Mover a fechas de $ 60.000 la noche</td><td>$ 300.000</td><td>$ 0</td><td>$ 0</td><td>$ 230.000</td></tr>
+              <tr><td>Extender 1 noche, con el saldo ya pagado</td><td>$ 420.000</td><td>$ 0</td><td>$ 70.000</td><td>$ 0</td></tr>
+              <tr><td>Mover a 3 días del ingreso, con el saldo sin pagar</td><td>$ 350.000</td><td>$ 0</td><td>$ 280.000</td><td>$ 0</td></tr>
+              <tr><td>Acortar, con el saldo ya pagado</td><td colspan="4">No se puede: ya pagaste más de lo que costaría la reserva.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="tarjeta seccion-rol" id="grupal" aria-labelledby="titulo-grupal">
+        <h2 id="titulo-grupal">Si es una reserva grupal</h2>
+        <p>
+          Las fechas se cambian <strong>unidad por unidad</strong>, desde la tarjeta de cada una, con las mismas reglas de
+          arriba. Así, una familia puede llegar otro día o quedarse más sin tocar las demás unidades.
+        </p>
+        <p>
+          Lo que cambia es el <strong>saldo</strong>: el de todas las unidades se paga <strong>junto, en un solo pago</strong>,
+          hasta la <strong>fecha de cobro más temprana</strong> de las unidades que todavía lo deben (las canceladas no cuentan).
+          Si una unidad adelanta su ingreso, puede adelantar la fecha de pago de todo el grupo.
+        </p>
+        <div class="tabla-ayuda" role="region" aria-label="Ejemplo de reserva grupal" tabindex="0">
+          <table>
+            <caption>Ejemplo: dos cabañas con ingreso el 20/01, con el saldo sin pagar</caption>
+            <thead><tr><th scope="col"></th><th scope="col">Cabaña A</th><th scope="col">Cabaña B</th><th scope="col">Saldo del grupo</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">Antes del cambio</th><td>Ingreso 20/01, cobro 15/01</td><td>Ingreso 20/01, cobro 15/01</td><td>Se paga hasta el <strong>15/01</strong></td></tr>
+              <tr><th scope="row">La cabaña B se mueve al 10/01</th><td>Ingreso 20/01, cobro 15/01</td><td>Ingreso 10/01, cobro 05/01</td><td>Se paga hasta el <strong>05/01</strong>, el de las dos</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <ul>
+          <li>Si el saldo del grupo no se paga a tiempo, <strong>se cancelan todas las unidades juntas</strong>.</li>
+          <li>
+            Si el cambio de una unidad hay que pagarlo en el momento (por ejemplo, porque su ingreso nuevo queda a 5 días o menos),
+            ese pago incluye el saldo de esa unidad. El de las demás se sigue pagando junto, en la fecha del grupo.
+          </li>
+          <li>Al consultar un cambio en una unidad del grupo, te mostramos en qué fecha queda el pago del saldo del grupo.</li>
+        </ul>
+      </section>
+
+      <section class="tarjeta seccion-rol" id="no-se-puede" aria-labelledby="titulo-no-se-puede">
+        <h2 id="titulo-no-se-puede">Cuándo no se puede cambiar</h2>
+        <ul>
+          <li>Si la reserva todavía no está confirmada (falta pagar la seña), o está cancelada.</li>
+          <li>Desde el día del ingreso. Con la estadía en curso, lo que sí podés hacer es <strong>extenderla</strong> desde Mis reservas.</li>
+          <li>Si alguna noche nueva está ocupada, no tiene precio o no cumple el mínimo de noches de esa temporada.</li>
+          <li>Si ya tenés otro cambio esperando el pago.</li>
+          <li>Si con las fechas nuevas el total quedaría por debajo de lo que ya pagaste.</li>
+        </ul>
+      </section>
+
+      <section class="tarjeta seccion-rol" id="probar" aria-labelledby="titulo-probar">
+        <h2 id="titulo-probar">Probalo con tu reserva</h2>
+        <p>
+          Elegí una de tus reservas y probá todas las fechas que quieras: te mostramos el total, lo que se retiene, lo que
+          pagás ahora y el saldo que te queda. <strong>Consultar no cambia nada.</strong> Para hacer el cambio, entrá a
+          <a href="../reservas/mis-reservas.html">Mis reservas</a> → Modificar fechas.
+        </p>
+        <p id="aviso-simulador" role="status"></p>
+        <form id="form-simulador" class="form-simulador" hidden>
+          <label for="reserva-simulador">Tu reserva
+            <select id="reserva-simulador" name="reserva_id" required></select>
+          </label>
+          <div class="campos-dos">
+            <label for="ingreso-simulador">Nuevo ingreso <input id="ingreso-simulador" name="ingreso" type="date" required /></label>
+            <label for="egreso-simulador">Nuevo egreso <input id="egreso-simulador" name="egreso" type="date" required /></label>
+          </div>
+          <button class="boton boton-primario" type="submit">Consultar</button>
+        </form>
+        <p id="estado-simulador" role="status" data-testid="estado-simulador"></p>
+        <div id="cotizacion-simulador" class="cotizacion-cambio" data-testid="cotizacion-simulador" hidden></div>
+      </section>
+
+      <p class="ayuda volver-arriba"><a href="#contenido-principal">Volver arriba</a> · <a href="pagos.html">Cómo funcionan los pagos</a></p>
+    </main>
+    <footer class="site-footer"><strong>HayLugar</strong><span>Alojamientos temporarios</span></footer>
+  </body>
+</html>

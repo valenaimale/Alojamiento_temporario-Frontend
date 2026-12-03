@@ -38,7 +38,17 @@ class PaginaMisReservas {
 
   // Muestra los importes de la cotización antes de autorizar un cambio.
   resumenCambio(id) {
-    return this.tarjeta(id).getByRole('status').filter({hasText: 'Retención'});
+    return this.tarjeta(id).getByTestId('cotizacion-cambio-fechas');
+  }
+
+  // Una línea de la cuenta de la cotización: 'pagado', 'retencion', 'a_pagar_ahora' o 'saldo_nuevo'
+  lineaCambio(id, campo) {
+    return this.resumenCambio(id).locator(`[data-campo="${campo}"] dd`);
+  }
+
+  // El enlace a la ayuda del cambio de fechas, dentro de "Modificar fechas"
+  ayudaCambio(id) {
+    return this.tarjeta(id).getByRole('link', {name: 'Todo lo que necesitás saber sobre la modificación de fechas'});
   }
 
   async abrirCambio(id) { await this.tarjeta(id).getByText('Modificar fechas', {exact: true}).click(); }
