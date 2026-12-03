@@ -141,7 +141,9 @@ Las reglas:
 
 ## Smoke de producción
 
-`smoke/produccion.spec.js` es otro grupo de tests, que corre **contra la app desplegada** y no contra el back local. Su configuración propia es `playwright.smoke.config.js`. Son 4 tests de **solo lectura**: nunca reservan, pagan ni modifican nada en producción.
+`smoke/` es otro grupo de tests, que corre **contra la app desplegada** y no contra el back local. Su configuración propia es `playwright.smoke.config.js`. Son 8 tests de **solo lectura**: nunca reservan, pagan ni modifican nada en producción.
+
+`smoke/produccion.spec.js`, la app:
 
 | Test | Qué pieza comprueba |
 | --- | --- |
@@ -149,6 +151,19 @@ Las reglas:
 | El inicio carga con los destinos | El front en Vercel y su primer pedido al back |
 | La búsqueda responde y abre un detalle | `/buscar` y el detalle de un alojamiento real |
 | El inicio de sesión responde | Un `POST` con un mail que no existe llega al back (CORS y cookies), y vuelve el error de credenciales, no el de "sin conexión" |
+
+`smoke/blockchain.spec.js`, los pagos. Le pregunta a la red pública de Base Sepolia, sin firmar nada ni usar claves:
+
+| Test | Qué comprueba |
+| --- | --- |
+| El RPC es de Base Sepolia | Que se está mirando la red de los pagos (chain id 84532) |
+| El contrato está desplegado | Que en la dirección del contrato hay código: si no, los pagos irían a una dirección vacía |
+| La dueña del contrato es la plataforma | Que `owner()` es la billetera de la plataforma, la única que puede devolver y liquidar |
+| La plataforma tiene ETH para el gas | Al menos 0,0005 ETH: sin gas fallan las devoluciones y las liquidaciones. Si falla, hay que cargarle ETH de prueba |
+
+Las direcciones son las del contrato desplegado. Si se despliega uno nuevo, se cambian en el archivo o se pasan con `SMOKE_CONTRATO` y `SMOKE_PLATAFORMA`.
+
+**Antes de una ronda de pruebas a mano** conviene correrlo: si algo de esto falla, no tiene sentido probar pagos con MetaMask.
 
 Cuándo corre:
 
