@@ -124,13 +124,15 @@ test('rechaza una reducción que requeriría devolver dinero ya pagado', async (
 // La ayuda del cambio de fechas se abre desde "Modificar fechas" y deja probar fechas con la reserva, sin cambiarla.
 test('la ayuda del cambio de fechas cotiza con la reserva del huésped sin modificarla', async ({page}, info) => {
   // Arrange.
+  test.setTimeout(60_000); // reserva y paga antes de llegar a la ayuda: con toda la suite, 30 segundos no siempre alcanzan
   const inicio = 180 + info.retry * 5;
   const {reservas, id} = await reservarLoft(page, inicio, 4);
   await reservas.abrirCambio(id);
   await expect(reservas.ayudaCambio(id)).toHaveAttribute('href', '../ayuda/cambio-de-fechas.html');
   // Act.
   await page.goto('/vistas/ayuda/cambio-de-fechas.html');
-  await page.getByLabel('Tu reserva', {exact: true}).selectOption(String(id));
+  await expect(page.locator('#form-simulador')).toBeVisible();
+  await page.locator('#reserva-simulador').selectOption(String(id));
   await page.getByLabel('Nuevo egreso').fill(diasDesdeHoy(inicio + 3));
   await page.getByRole('button', {name: 'Consultar', exact: true}).click();
   // Assert: la misma cuenta que en Mis reservas, y la reserva sigue igual.

@@ -56,6 +56,11 @@ function hayMonto(valor) {
   return Number(valor) > 0;
 }
 
+// Las noches entre dos fechas "AAAA-MM-DD" (el egreso no es una noche)
+function nochesEntre(ingreso, egreso) {
+  return Math.round((Date.parse(`${egreso}T12:00:00Z`) - Date.parse(`${ingreso}T12:00:00Z`)) / 86400000);
+}
+
 // La fecha hasta la que se paga el saldo de una reserva grupal: la fecha de cobro más temprana de las unidades que
 // todavía lo deben (decisión #79 del back). Las canceladas y las que ya lo pagaron no cuentan.
 // reserva: la unidad que cambia; vista: su cotización (null = cómo está hoy); reservas: las de GET /reservas/mias.
@@ -76,7 +81,12 @@ function fechaCobroDelGrupo(reserva, vista, reservas = []) {
 // No toca la página (se prueba con Node). Devuelve
 // { titulo, comparacion: [{etiqueta, antes, despues}], cuenta: [{clave, etiqueta, monto, ayuda?}], explicacion, grupal }.
 function explicacionCambio(vista, reserva = {}, reservas = []) {
-  const { anterior, nuevo } = vista;
+  // si la cotización no trae cómo estaba la reserva, sale de la reserva misma (las mismas fechas y el mismo total)
+  const anterior = vista.anterior ?? {
+    ingreso: reserva.ingreso, egreso: reserva.egreso, noches: reserva.noches,
+    importe_total: reserva.importe_total, fecha_cobro: reserva.fecha_cobro,
+  };
+  const nuevo = { ...vista.nuevo, noches: vista.nuevo.noches ?? nochesEntre(vista.nuevo.ingreso, vista.nuevo.egreso) };
   const noches = cantidad => `${cantidad} ${Number(cantidad) === 1 ? 'noche' : 'noches'}`;
   const rango = (ingreso, egreso) => `Del ${formatearFecha(ingreso)} al ${formatearFecha(egreso)}`;
   const debiaSaldo = hayMonto(reserva.saldo);
@@ -101,7 +111,7 @@ function explicacionCambio(vista, reserva = {}, reservas = []) {
   }
 
   const cuenta = [{ clave: 'pagado', etiqueta: 'Ya pagaste', monto: formatearPrecio(vista.pagado ?? 0) }];
-  if (vista.tipo === 'reducir') {
+  if (vista.tipo === 'reducir' || hayMonto(vista.retencion)) {
     cuenta.push({
       clave: 'retencion', etiqueta: 'Se retiene por las noches que liberás', monto: formatearPrecio(vista.retencion),
       ayuda: 'Es una parte de la seña de esas noches, según la política de cancelación del alojamiento.',

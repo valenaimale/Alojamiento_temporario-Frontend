@@ -32,9 +32,12 @@ async function prepararCambio(page, importes, alConfirmar, grupo = null, opcione
     consultas++;
     const pedido = Object.fromEntries(new URL(ruta.request().url()).searchParams);
     const montos = typeof importes === 'function' ? importes(consultas) : importes;
+    // con la forma de GET /reservas/cambio-fechas (docs/api/cambio-de-fechas.md del back)
     return ruta.fulfill({ json: {
       reserva_id: Number(pedido.reserva_id), tipo: 'correr',
-      nuevo: { ingreso: pedido.ingreso, egreso: pedido.egreso, importe_total: '300000.00', fecha_cobro: diasDesdeHoy(8) },
+      anterior: { ingreso: diasDesdeHoy(10), egreso: diasDesdeHoy(16), noches: 6, importe_total: '360000.00', fecha_cobro: diasDesdeHoy(5) },
+      nuevo: { ingreso: pedido.ingreso, egreso: pedido.egreso, noches: 4, importe_total: '300000.00', porcentaje_descuento: null, fecha_cobro: diasDesdeHoy(8) },
+      diferencia: '-60000.00', pagado: '72000.00',
       saldo_nuevo: '0.00', se_paga_ahora: Number(montos.a_pagar_ahora) > 0, ...montos,
     } });
   });
@@ -47,14 +50,15 @@ async function prepararCambio(page, importes, alConfirmar, grupo = null, opcione
 test('al reducir noches se revisa la retención antes de confirmar', async ({page}) => {
   // Arrange
   let confirmacion;
-  const {reservas, id} = await prepararCambio(page, {a_pagar_ahora: 0, retencion: 8000, devolucion: 0, saldo_nuevo: 12000}, ruta => {
+  const {reservas, id} = await prepararCambio(page, {tipo: 'reducir', a_pagar_ahora: 0, retencion: 8000, devolucion: 0, saldo_nuevo: 12000}, ruta => {
     confirmacion = ruta.request().postDataJSON();
     return ruta.fulfill({json: {cambio: {estado: 'aplicado'}, devolucion: null}});
   });
 
   // Act
   await reservas.cotizarFechas(id, diasDesdeHoy(10), diasDesdeHoy(14));
-  await expect(reservas.resumenCambio(id)).toContainText(/Saldo nuevo:.*12.000.*Retención:.*8.000/);
+  await expect(reservas.lineaCambio(id, 'saldo_nuevo')).toContainText('12.000');
+  await expect(reservas.lineaCambio(id, 'retencion')).toContainText('8.000');
   await reservas.confirmarCambioSinPago(id);
 
   // Assert
@@ -89,7 +93,8 @@ test('al mover una unidad del grupo la diferencia se paga en su reserva vinculad
 
   // Act
   await reservas.cotizarFechas(id, diasDesdeHoy(15), diasDesdeHoy(21));
-  await expect(reservas.resumenCambio(id)).toContainText(/A pagar ahora:.*35.000/);
+  await expect(reservas.lineaCambio(id, 'a_pagar_ahora')).toContainText('35.000');
+  await expect(reservas.resumenCambio(id)).toContainText('reserva grupal');
   await reservas.confirmarCambioConPago(id);
 
   // Assert
