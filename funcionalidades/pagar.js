@@ -98,6 +98,7 @@ function actualizarBotonPago() {
   elementoPago('recuperar-transaccion').hidden = !incierto;
   elementoPago('hash-recuperar').disabled = estadoDelPago.ocupado;
   elementoPago('boton-recuperar').disabled = estadoDelPago.ocupado;
+  elementoPago('boton-reintentar').disabled = estadoDelPago.ocupado;
   boton.disabled = estadoDelPago.ocupado || estadoDelPago.espera || (!estadoDelPago.pendiente && !estadoDelPago.cotizacion && !estadoDelPago.fallido);
   boton.textContent = estadoDelPago.ocupado || estadoDelPago.espera ? 'Confirmando pago…'
     : estadoDelPago.consultaAgotada ? 'Volver a verificar'
@@ -443,6 +444,18 @@ async function recuperarTransaccionPago(evento) {
   }
 }
 
+// Cuando no sabemos si MetaMask envió el pago y el huésped no ve ninguno en su actividad, deja intentarlo de nuevo.
+// Es seguro: si el primero sí había salido, la simulación de MetaMask o el contrato rechazan el segundo
+// (SenaYaPagada / SaldoYaPagado), así que nunca se cobra dos veces.
+async function reintentarPagoIncierto() {
+  if (estadoDelPago.ocupado) return;
+  try { sessionStorage.removeItem(clavePagoPendiente()); } catch { /* Si no se puede borrar, se vuelve a ofrecer al recargar. */ }
+  estadoDelPago.pendiente = null;
+  estadoDelPago.fallido = true;
+  elementoPago('hash-recuperar').value = '';
+  await pagarReserva();
+}
+
 // Autoriza al huésped y carga el resumen antes de ofrecer cualquier pago.
 // RF-27 oculta la reserva de cobro de la lista y la incluye en cambio_pendiente.
 // Solo reconstruimos el resumen; la autorización y el importe de la firma se vuelven a consultar al backend.
@@ -568,4 +581,5 @@ window.addEventListener('pageshow', () => { estadoDelPago.saliendo = false; actu
 elementoPago('boton-pagar').addEventListener('click', pagarReserva);
 elementoPago('recargar-pago').addEventListener('click', cargarPaginaPago);
 elementoPago('recuperar-transaccion').addEventListener('submit', recuperarTransaccionPago);
+elementoPago('boton-reintentar').addEventListener('click', reintentarPagoIncierto);
 cargarPaginaPago();

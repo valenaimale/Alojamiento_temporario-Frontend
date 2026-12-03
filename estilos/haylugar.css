@@ -504,9 +504,14 @@
   cursor: pointer;
 }
 .campo-error {
+  display: block;
+  margin-top: 4px;
   color: var(--color-danger);
   font-size: 0.8rem;
   font-weight: 400;
+}
+.campo-error[hidden] {
+  display: none;
 }
 .cuenta input[autocomplete="new-password"] + button {
   top: 5px;

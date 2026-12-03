@@ -70,7 +70,7 @@ function pagina(opciones = {}) {
   const fuente = fs.readFileSync(path.join(__dirname,'../funcionalidades/pagar.js'),'utf8')
     .replace(/\ncargarPaginaPago\(\);\s*$/,'');
   vm.runInContext(fuente,contexto);
-  const api = vm.runInContext('({estadoDelPago,cargarPaginaPago,pagarReserva,recuperarTransaccionPago})',contexto);
+  const api = vm.runInContext('({estadoDelPago,cargarPaginaPago,pagarReserva,recuperarTransaccionPago,reintentarPagoIncierto})',contexto);
   api.estadoDelPago.billetera = {
     async conectar(){llamadas.conectar++;return CUENTA;},
     async enviarPago(pago){llamadas.enviar++;return configuracion.enviar ? configuracion.enviar(pago) : HASH;},
@@ -220,6 +220,21 @@ test('envío real incierto persiste y permite recuperar hash sin firmar otra vez
   const q=pagina({almacenamiento:p.datos});await q.cargarPaginaPago();
   q.get('hash-recuperar').value=HASH;await q.recuperarTransaccionPago({preventDefault(){}});
   assert.equal(q.llamadas.enviar,0);assert.equal(q.llamadas.conectar,0);assert.equal(q.estadoDelPago.completo,true);
+});
+
+// Caso de las pruebas manuales: si MetaMask falla al enviar, la página solo ofrecía consultar un identificador
+// que el huésped no tiene. Ahora también puede volver a pagar, y el segundo intento sí firma y confirma.
+test('envío incierto sin transacción en MetaMask: "Volver a pagar" firma de nuevo y confirma',async()=>{
+  let intentos=0;
+  const p=pagina({cotizacion:real(),enviar:()=>{if(++intentos===1)throw Object.assign(Error('MetaMask: error interno'),{envioIncierto:true});return HASH;}});
+  await p.cargarPaginaPago();await p.pagarReserva();
+  assert.equal(p.get('boton-pagar').hidden,true);
+  assert.equal(p.get('recuperar-transaccion').hidden,false);
+  assert.equal(p.get('boton-reintentar').disabled,false,'el botón Volver a pagar se ve y se puede usar');
+  await p.reintentarPagoIncierto();
+  assert.equal(p.llamadas.enviar,2);
+  assert.equal(p.estadoDelPago.completo,true);
+  assert.equal(p.datos.has(CLAVE)&&JSON.parse(p.datos.get(CLAVE)).estado==='envio_incierto',false,'ya no queda marcado como incierto');
 });
 
 test('almacenamiento falla después de enviar: hash queda visible y no se repite cobro',async()=>{
