@@ -61,6 +61,16 @@ const nodos = nodo => typeof nodo === 'object' ? [nodo, ...nodo.children.flatMap
 const textos = nodo => nodos(nodo).map(item => item.textContent).join(' ');
 const cobros = nodo => nodos(nodo).filter(item => item.tag === 'a' && item.href?.startsWith('pagar.html'));
 
+// Reservando con 5 días o menos la seña es el total (#75 del back): la tarjeta no habla de seña
+test('una reserva de pago total ofrece pagar el total', () => {
+  const p = pagina();
+  const tarjeta = p.tarjetaDeReserva(reserva({importe_total: '210000.00', importe_sena: '210000.00'}));
+  assert.equal(cobros(tarjeta)[0].href, 'pagar.html?reserva_id=42&tipo=sena');
+  assert.equal(cobros(tarjeta)[0].textContent, 'Pagar el total');
+  assert.match(textos(tarjeta), /Pago: Pago pendiente/);
+  assert.doesNotMatch(textos(tarjeta), /Seña pendiente/);
+});
+
 test('pendiente conserva estado y presenta seña fuera del detalle plegado', () => {
   const p = pagina();
   const tarjeta = p.tarjetaDeReserva(reserva());
