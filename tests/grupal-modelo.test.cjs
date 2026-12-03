@@ -17,6 +17,22 @@ test('un cambio pendiente de una unidad bloquea el saldo del grupo', () => {
   assert.equal(resumen.saldo, '560000.00');
 });
 
+// Si se cancela una unidad antes de pagar la seña, la pantalla de pago nombra solo las que siguen en pie.
+test('una unidad cancelada no se nombra ni se cobra en el resumen del grupo', () => {
+  // Arrange.
+  const pendiente = { estado: 'pendiente_pago', puede_pagar: true, vence_en: '2026-12-03T21:27:00Z', saldo: null };
+  const unidades = [
+    reserva({ ...pendiente, id: 1, alojamiento: { nombre: 'La casa de Trini 3' } }),
+    reserva({ ...pendiente, id: 2, alojamiento: { nombre: 'La casa de Trini' } }),
+    reserva({ id: 3, estado: 'cancelada', saldo: null, alojamiento: { nombre: 'Brisa de Ajó' } }),
+  ];
+  // Act.
+  const resumen = M.resumen({ id: 7 }, unidades);
+  // Assert.
+  assert.deepEqual(resumen.unidades, ['La casa de Trini 3', 'La casa de Trini']);
+  assert.equal(resumen.importe_sena, '140000.00');
+});
+
 // Las unidades que ofrece una grupal, como las devuelve GET /grupal
 function unidades() {
   return [

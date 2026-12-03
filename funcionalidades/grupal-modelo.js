@@ -54,7 +54,8 @@ const GrupalModelo = (() => {
   // una reserva común (PagosModelo.estadoPagoReserva, la pantalla de pago):
   //  - estado: pendiente si alguna espera la seña; si no, confirmada si alguna sigue en pie; si no, el de la primera;
   //  - importes, personas y saldo: la suma de las unidades que siguen en pie (una cancelada no se paga);
-  //  - fecha de cobro: la más temprana de las que deben saldo (así vence el saldo del grupo).
+  //  - fecha de cobro: la más temprana de las que deben saldo (así vence el saldo del grupo);
+  //  - unidades: los nombres de las que siguen en pie (una cancelada ya no se nombra en la pantalla de pago).
   function resumen(grupo, reservas) {
     const pendientes = reservas.filter(reserva => ['pendiente', 'pendiente_pago'].includes(reserva.estado));
     const confirmadas = reservas.filter(reserva => reserva.estado === 'confirmada');
@@ -86,7 +87,7 @@ const GrupalModelo = (() => {
         provincia: primera.alojamiento?.provincia,
         foto_principal: primera.alojamiento?.foto_principal ?? null,
       },
-      unidades: reservas.map(reserva => reserva.alojamiento?.nombre).filter(Boolean),
+      unidades: vigentes.map(reserva => reserva.alojamiento?.nombre).filter(Boolean),
     };
   }
 

@@ -1340,6 +1340,8 @@
   .cuerpo-reserva > * { grid-column: 1; }
   .pagina-reservas .cuerpo-reserva > .pago-reserva { grid-column: 2; grid-row: 1 / span 6; border-top: 0; border-left: 1px solid var(--color-border); padding: 0 0 0 24px; }
   .cuerpo-reserva > .acciones-reserva, .cuerpo-reserva > .opciones-reserva { grid-column: 1 / -1; }
+  /* En la grupal, las tarjetas de las unidades usan todo el ancho: en la columna angosta las fechas se partían palabra por palabra */
+  .pagina-reservas .reserva-grupal > .cuerpo-reserva > .unidades-del-grupo { grid-column: 1 / -1; }
 }
 .vacio-reservas {
   padding: 48px 0;
