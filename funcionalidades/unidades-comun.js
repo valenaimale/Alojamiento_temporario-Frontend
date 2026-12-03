@@ -69,6 +69,36 @@ async function cargarLocalidades(select, seleccionada = null) {
   }
 }
 
+// A dónde ir a resolver cada cosa que le falta a una unidad para publicarse (los textos de faltantes, que arma
+// ReglasPublicacion del back). Devuelve {href, texto} (rutas relativas a vistas/unidades/), o null si el texto no es
+// uno conocido o si ya se está en esa página ($paginaActual: "calendario" o "datos").
+function accionParaFaltante(faltante, unidadId, paginaActual = "") {
+  const id = encodeURIComponent(unidadId);
+  if (/precio/i.test(faltante) && paginaActual !== "calendario") {
+    return { href: `temporadas-unidad.html?id=${id}`, texto: "Cargar precios en el calendario" };
+  }
+  if (/foto/i.test(faltante) && paginaActual !== "datos") {
+    return { href: `datos-unidad.html?id=${id}#titulo-fotos`, texto: "Subir fotos" };
+  }
+  return null;
+}
+
+// Arma la lista de lo que falta para publicar: cada cosa con su enlace para resolverla (accionParaFaltante)
+function itemsDeFaltantes(faltantes, unidadId, paginaActual = "") {
+  return faltantes.map((faltante) => {
+    const item = document.createElement("li");
+    item.append(faltante);
+    const accion = accionParaFaltante(faltante, unidadId, paginaActual);
+    if (accion) {
+      const enlace = document.createElement("a");
+      enlace.href = accion.href;
+      enlace.textContent = accion.texto;
+      item.append(" · ", enlace);
+    }
+    return item;
+  });
+}
+
 // Pide al backend el resumen de una unidad (nombre, estado y qué le falta para publicarse).
 // Devuelve { respuesta, resultado }: si respuesta.ok, la unidad está en resultado.unidad;
 // si no, el mensaje está en resultado.error (401 sin sesión, 404 si no existe o no es suya, 422 si el id es inválido).

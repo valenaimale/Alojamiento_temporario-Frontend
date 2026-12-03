@@ -1,6 +1,8 @@
 <!doctype html>
-<!-- Alta de una unidad (US2.1): el propietario carga los datos básicos y, si quiere, el depósito de garantía.
-     La unidad queda sin publicar; al crearla se pasa a su página central para seguir configurándola. -->
+<!-- Alta de una unidad (US2.1). En una sola página el propietario carga todo lo que hace falta para publicarla:
+     los datos, las fotos y el precio por noche, y elige si se publica apenas se crea. Lo opcional (descripción,
+     depósito, ubicación en el mapa) va plegado. Al crearla se pasa a su página central (configurar-unidad.html).
+     El orden de los pasos al enviar y qué pasa si alguno falla está en alta-unidad.js. -->
 <html lang="es">
   <head>
     <meta charset="UTF-8" />
@@ -8,7 +10,7 @@
     <title>Agregar alojamiento</title>
     <meta
       name="description"
-      content="Cargá los datos de tu cabaña o departamento para empezar a alquilarlo"
+      content="Cargá los datos, las fotos y el precio de tu cabaña o departamento para empezar a alquilarlo"
     />
     <link rel="stylesheet" href="../../estilos/style.css" />
     <link rel="stylesheet" href="../../estilos/alta-unidad.css" />
@@ -20,6 +22,8 @@
     <script src="../../funcionalidades/menu.js" defer></script>
     <script src="../../funcionalidades/proteger-pagina.js" defer></script>
     <script src="../../funcionalidades/unidades-comun.js" defer></script>
+    <script src="../../funcionalidades/subir-fotos.js" defer></script>
+    <script src="../../funcionalidades/alta-unidad-modelo.js" defer></script>
     <script src="../../funcionalidades/alta-unidad.js" defer></script>
     <link rel="stylesheet" href="../../estilos/haylugar.css" />
     <link rel="icon" href="../../imagenes/marca.svg" type="image/svg+xml" />
@@ -55,13 +59,23 @@
       </p>
       <h1>Agregar alojamiento</h1>
       <p>
-        Empezá con los datos básicos. Después sumás fotos y precios; vos decidís
-        cuándo publicarlo.
+        Cargá todo en esta página: los datos, las fotos y el precio por noche. Si está completo, lo publicamos apenas lo
+        creás. Todo se puede cambiar después.
       </p>
+
+      <!-- Lo que hace falta para publicar, con una marca a medida que se completa (alta-unidad.js, actualizarListo) -->
+      <aside class="listo-para-publicar" aria-labelledby="titulo-listo">
+        <h2 id="titulo-listo">Para publicarlo necesitás</h2>
+        <ul>
+          <li id="listo-datos">Nombre, capacidad, localidad y dirección</li>
+          <li id="listo-fotos">Al menos una foto</li>
+          <li id="listo-precio">El precio por noche de los próximos 6 meses</li>
+        </ul>
+      </aside>
 
       <form id="form-alta">
         <fieldset class="grupo-alta">
-          <legend>Lo esencial</legend>
+          <legend><span class="numero-paso" aria-hidden="true">1</span> Lo esencial</legend>
           <div class="campos-dos">
             <label for="nombre"
               >Nombre del alojamiento
@@ -92,43 +106,117 @@
             </label>
           </div>
         </fieldset>
+
         <fieldset class="grupo-alta">
-          <legend>Dónde queda</legend>
+          <legend><span class="numero-paso" aria-hidden="true">2</span> Dónde queda</legend>
           <label for="localidad"
             >Localidad
             <select id="localidad" name="localidad_id" required>
               <option value="">Cargando localidades…</option>
             </select>
           </label>
-          <label for="direccion"
-            >Dirección exacta
+          <div class="campo-con-ayuda">
+            <label for="direccion"
+              >Dirección exacta
+              <input
+                type="text"
+                id="direccion"
+                name="direccion"
+                required
+                minlength="5"
+                maxlength="200"
+                autocomplete="off"
+                placeholder="Calle y número"
+                aria-describedby="privacidad-direccion"
+              />
+            </label>
+            <p class="ayuda" id="privacidad-direccion">
+              No se muestra en la búsqueda pública: el huésped la ve recién cuando confirma su reserva.
+            </p>
+          </div>
+          <details id="ubicacion-publica" class="opcion-formulario">
+            <summary><span>Ubicación en el mapa</span><span class="opcional">Opcional</span></summary>
+            <p>Marcá el punto que querés mostrar en la búsqueda pública o ingresá sus coordenadas.</p>
+            <div id="mapa" class="mapa" aria-label="Elegir ubicación pública"></div>
+            <label>Latitud <input name="latitud" type="number" min="-90" max="90" step="any"></label>
+            <label>Longitud <input name="longitud" type="number" min="-180" max="180" step="any"></label>
+            <label>Barrio <input name="barrio" maxlength="100"></label>
+            <label>Distancia aproximada a la playa (metros) <input type="number" name="metros_playa" min="0" max="9999999"></label>
+            <label>Distancia aproximada al centro (metros) <input type="number" name="metros_centro" min="0" max="9999999"></label>
+            <button type="button" class="boton" id="quitar-ubicacion">Quitar ubicación del mapa</button>
+          </details>
+        </fieldset>
+
+        <fieldset class="grupo-alta" aria-describedby="ayuda-fotos">
+          <legend><span class="numero-paso" aria-hidden="true">3</span> Fotos</legend>
+          <p class="ayuda" id="ayuda-fotos">
+            La primera es la principal: es la que se ve en la búsqueda. JPG, PNG o WEBP, de hasta 5 MB cada una, hasta
+            10 fotos. Podés elegir varias a la vez.
+          </p>
+          <label for="archivos-fotos" class="zona-fotos">
+            <span class="zona-fotos-titulo">Elegir fotos</span>
+            <span class="zona-fotos-detalle">o arrastralas hasta acá</span>
             <input
-              type="text"
-              id="direccion"
-              name="direccion"
-              required
-              minlength="5"
-              maxlength="200"
-              autocomplete="off"
-              placeholder="Calle y número"
-              aria-describedby="privacidad-direccion"
+              type="file"
+              id="archivos-fotos"
+              multiple
+              accept="image/jpeg,image/png,image/webp"
+              aria-describedby="ayuda-fotos"
             />
           </label>
-          <p class="ayuda" id="privacidad-direccion">
-            No se muestra en la búsqueda pública.
-          </p>
-            <details id="ubicacion-publica">
-              <summary>Ubicación en el mapa (opcional)</summary>
-              <p>Marcá el punto que querés mostrar en la búsqueda pública o ingresá sus coordenadas.</p>
-              <div id="mapa" class="mapa" aria-label="Elegir ubicación pública"></div>
-              <label>Latitud <input name="latitud" type="number" min="-90" max="90" step="any"></label>
-              <label>Longitud <input name="longitud" type="number" min="-180" max="180" step="any"></label>
-              <label>Barrio <input name="barrio" maxlength="100"></label>
-              <label>Distancia aproximada a la playa (metros) <input type="number" name="metros_playa" min="0" max="9999999"></label>
-              <label>Distancia aproximada al centro (metros) <input type="number" name="metros_centro" min="0" max="9999999"></label>
-              <button type="button" class="boton" id="quitar-ubicacion">Quitar ubicación del mapa</button>
-            </details>
+          <p class="aviso-fotos" id="cantidad-fotos" aria-live="polite">Todavía no elegiste fotos.</p>
+          <ol id="vista-fotos" class="vista-fotos" aria-label="Fotos elegidas"></ol>
+          <div class="error" role="alert" id="error-fotos"></div>
         </fieldset>
+
+        <fieldset class="grupo-alta">
+          <legend><span class="numero-paso" aria-hidden="true">4</span> Precio por noche</legend>
+          <p class="ayuda" id="ayuda-precio">
+            Un mismo precio para todas las noches del período. Después, desde el calendario, podés poner precios distintos
+            por temporada o para fechas puntuales. Para publicarlo, el precio tiene que cubrir al menos hasta el
+            <strong id="minimo-para-publicar"></strong>.
+          </p>
+          <div class="campos-dos">
+            <label for="precio"
+              >Precio por noche, en pesos
+              <input
+                type="number"
+                id="precio"
+                name="precio"
+                min="1"
+                step="0.01"
+                inputmode="decimal"
+                placeholder="70000"
+                aria-describedby="ayuda-precio"
+              />
+            </label>
+            <label for="precio-hasta"
+              >Hasta el
+              <input type="date" id="precio-hasta" name="precio_hasta" aria-describedby="ayuda-precio" />
+            </label>
+          </div>
+        </fieldset>
+
+        <fieldset class="grupo-alta">
+          <legend><span class="numero-paso" aria-hidden="true">5</span> Horarios</legend>
+          <div class="campos-dos campos-iguales">
+            <div class="campo-con-ayuda">
+              <label for="hora-check-in"
+                >Check-in, desde las
+                <input type="time" id="hora-check-in" name="hora_check_in" value="14:00" step="60" required aria-describedby="ayuda-hora-check-in" />
+              </label>
+              <p class="ayuda" id="ayuda-hora-check-in">Hora de Argentina. Hay 24 horas desde este horario para registrar el ingreso del huésped.</p>
+            </div>
+            <div class="campo-con-ayuda">
+              <label for="hora-check-out"
+                >Check-out, hasta las
+                <input type="time" id="hora-check-out" name="hora_check_out" value="10:00" step="60" required aria-describedby="ayuda-hora-check-out" />
+              </label>
+              <p class="ayuda" id="ayuda-hora-check-out">Hasta qué hora puede quedarse el huésped el día de la salida. Puede ser anterior al de check-in.</p>
+            </div>
+          </div>
+        </fieldset>
+
         <details class="opcion-formulario">
           <summary>
             <span>Descripción y comodidades</span
@@ -171,14 +259,29 @@
             pedís depósito.
           </p>
         </details>
+
         <div class="pie-formulario">
-          <span>Se guarda como borrador.</span
-          ><button type="submit" class="boton boton-primario">
-            Crear alojamiento
-          </button>
+          <label class="opcion-publicar" for="publicar-al-crear">
+            <input type="checkbox" id="publicar-al-crear" name="publicar" checked />
+            <span>Publicarlo apenas se cree<small>Si le falta algo, queda sin publicar y te decimos qué.</small></span>
+          </label>
+          <button type="submit" class="boton boton-primario">Crear alojamiento</button>
         </div>
       </form>
-      <p id="mensaje-progreso" aria-live="polite"></p>
+
+      <!-- Lo que va pasando al crear: los datos, las fotos, el precio y la publicación (alta-unidad.js, marcarPaso) -->
+      <section id="progreso-alta" class="progreso-alta" aria-labelledby="titulo-progreso" hidden>
+        <h2 id="titulo-progreso">Creando tu alojamiento</h2>
+        <ol>
+          <li data-paso="crear">Guardar los datos</li>
+          <li data-paso="fotos">Subir las fotos</li>
+          <li data-paso="precio">Guardar el precio</li>
+          <li data-paso="publicar">Publicarlo</li>
+        </ol>
+        <p id="mensaje-progreso" aria-live="polite"></p>
+        <ul id="avisos-alta" class="avisos-alta"></ul>
+        <a id="ir-a-la-unidad" class="boton boton-primario" hidden>Ir a mi alojamiento</a>
+      </section>
       <p id="mensaje-error" role="alert"></p>
     </main>
   </body>
