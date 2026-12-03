@@ -1,7 +1,7 @@
 // Muestra los datos fiscales (CUIT, razón social y domicilio fiscal) solo si el usuario elige "Sí, cobro IVA".
 // Lo usan el registro de propietario, el de administrador y "hacerme propietario": las tres páginas tienen
 // los mismos radios name="cobra_iva" y el mismo <fieldset id="datos-fiscales">.
-// La cuenta bancaria (CBU, alias y titular) se pide siempre, así que no depende de esta elección.
+// La billetera de cobro se pide siempre, así que no depende de esta elección.
 const radiosCobraIva = document.querySelectorAll('input[name="cobra_iva"]');
 const datosFiscales = document.getElementById('datos-fiscales');
 const camposFiscales = datosFiscales.querySelectorAll('input');

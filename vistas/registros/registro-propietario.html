@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Registro de un propietario: datos de la cuenta, datos fiscales y cuenta bancaria. -->
+<!-- Registro de un propietario: datos de la cuenta, datos fiscales y billetera de cobro. -->
 <html lang="es">
     <head>
         <meta charset="UTF-8">
@@ -56,21 +56,6 @@
                     </label>
                     <label>Domicilio fiscal
                         <input type="text" name="domicilio_fiscal" maxlength="200" autocomplete="off">
-                    </label>
-                </fieldset>
-                <fieldset aria-describedby="ayuda-cuenta-bancaria">
-                    <legend>Cuenta bancaria</legend>
-                    <p class="ayuda" id="ayuda-cuenta-bancaria">Es la cuenta donde vas a cobrar tus reservas.</p>
-                    <label>CBU
-                        <input type="text" name="cbu" inputmode="numeric" autocomplete="off" required aria-describedby="ayuda-cbu">
-                    </label>
-                    <p class="ayuda" id="ayuda-cbu">22 números. Lo encontrás en la app o el homebanking de tu banco.</p>
-                    <label>Alias (opcional)
-                        <input type="text" name="alias" maxlength="20" autocomplete="off" aria-describedby="ayuda-alias">
-                    </label>
-                    <p class="ayuda" id="ayuda-alias">De 6 a 20 caracteres: letras sin tilde, números, puntos o guiones.</p>
-                    <label>Titular de la cuenta
-                        <input type="text" name="titular_cuenta" maxlength="150" autocomplete="off" required>
                     </label>
                 </fieldset>
                 <fieldset aria-describedby="ayuda-billetera-cobro">
