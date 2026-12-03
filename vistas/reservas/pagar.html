@@ -85,9 +85,11 @@
           <form id="recuperar-transaccion" class="pago-recuperar" hidden>
             <p class="ayuda" id="ayuda-recuperar">Revisá Actividad en MetaMask. Si aparece el pago, copiá su identificador de transacción para consultar su estado.</p>
             <label for="hash-recuperar">Identificador de la transacción
-              <input id="hash-recuperar" type="text" required pattern="0x[0-9a-fA-F]{64}" maxlength="66" autocomplete="off" spellcheck="false" aria-describedby="ayuda-recuperar" />
+              <input id="hash-recuperar" type="text" required pattern="0x[0-9a-fA-F]{64}" maxlength="66" autocomplete="off" spellcheck="false" aria-describedby="ayuda-recuperar" title="Copiá el identificador completo desde MetaMask: empieza con 0x y le siguen 64 letras y números" />
             </label>
             <button id="boton-recuperar" class="boton" type="submit">Consultar esta transacción</button>
+            <p class="ayuda" id="ayuda-reintentar">¿En la actividad de MetaMask no aparece ningún pago, o aparece como fallido? Entonces no se cobró nada y podés volver a pagar. Si el primero sí se hubiera enviado, el segundo se rechaza solo: nunca se paga dos veces.</p>
+            <button id="boton-reintentar" data-testid="pago-reintentar" class="boton boton-primario" type="button" aria-describedby="ayuda-reintentar">Volver a pagar</button>
           </form>
           <div id="transaccion-pago" class="pago-transaccion" hidden>
             <p id="ayuda-transaccion" class="ayuda">Tu transacción quedó enviada. Si se interrumpe la confirmación, podés retomarla desde esta página.</p>
