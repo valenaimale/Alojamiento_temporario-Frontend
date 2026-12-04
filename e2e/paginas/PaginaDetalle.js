@@ -12,6 +12,18 @@ class PaginaDetalle {
     this.errorReserva = page.getByTestId('detalle-error-reserva');
     this.aceptaPolitica = page.getByLabel('Leí y acepto la política de cancelación');
     this.botonReservar = page.getByRole('button', { name: 'Reservar' });
+    this.ubicacion = page.getByTestId('detalle-ubicacion');
+    this.cercania = page.getByTestId('detalle-cercania');
+  }
+
+  // Abre el detalle de una unidad por su id, sin fechas
+  async abrir(id) {
+    await this.page.goto(`/vistas/alojamientos/detalle.html?id=${id}`);
+  }
+
+  // El marcador del mapa de esa unidad (Leaflet le pone el alt a la imagen)
+  marcador(nombre) {
+    return this.page.getByAltText(`Ubicación aproximada de ${nombre}`);
   }
 
   // El botón del calendario de esa fecha ("AAAA-MM-DD")

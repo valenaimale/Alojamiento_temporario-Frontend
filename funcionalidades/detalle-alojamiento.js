@@ -629,6 +629,7 @@ async function cargarPagina() {
 
     mostrarAlojamiento(estado.alojamiento);
     document.getElementById('alojamiento').hidden = false;
+    prepararMapaDetalle(estado.alojamiento.ubicacion, estado.alojamiento.nombre);   // después de mostrarlo: Leaflet necesita el tamaño
 
     // las fechas de la búsqueda: se usan si siguen siendo válidas (si no, el usuario las elige en el calendario)
     if (ingreso && egreso && ingreso >= manana && egreso > ingreso) {

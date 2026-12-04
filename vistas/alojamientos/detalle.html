@@ -11,6 +11,10 @@
         <meta name="description" content="Fotos, disponibilidad, precio y condiciones del alojamiento">
         <link rel="stylesheet" href="../../estilos/style.css">
         <link rel="stylesheet" href="../../estilos/detalle-alojamiento.css">
+        <link rel="stylesheet" href="../../funcionalidades/leaflet/leaflet.css">
+        <link rel="stylesheet" href="../../estilos/mapa.css">
+        <script src="../../funcionalidades/leaflet/leaflet.js" defer></script>
+        <script src="../../funcionalidades/mapa.js" defer></script>
         <script src="../../funcionalidades/sesion.js" defer></script>
         <script src="../../funcionalidades/menu.js" defer></script>
         <script src="../../funcionalidades/unidades-comun.js" defer></script>
@@ -52,6 +56,13 @@
                 <section aria-labelledby="titulo-descripcion" id="seccion-descripcion">
                     <h2 id="titulo-descripcion">Sobre el alojamiento</h2>
                     <p id="caracteristicas"></p>
+                </section>
+
+                <section aria-labelledby="titulo-ubicacion" id="seccion-ubicacion" data-testid="detalle-ubicacion" hidden>
+                    <h2 id="titulo-ubicacion">Dónde queda</h2>
+                    <p id="cercania" data-testid="detalle-cercania"></p>
+                    <div class="mapa" id="mapa" aria-label="Ubicación aproximada del alojamiento"></div>
+                    <p class="ayuda">Es la zona aproximada. La dirección exacta te llega cuando se confirma la reserva.</p>
                 </section>
 
                 <section aria-labelledby="titulo-fechas" class="reserva">
