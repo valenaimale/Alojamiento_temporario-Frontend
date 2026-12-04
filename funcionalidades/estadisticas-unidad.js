@@ -1,9 +1,12 @@
-// Las estadísticas de una unidad por temporada (vistas/unidades/estadisticas-unidad.html?id=5), RF-12.
+// Las estadísticas de una unidad en un período (vistas/unidades/estadisticas-unidad.html?id=5&desde=…&hasta=…), RF-12.
 // Pide GET /unidades/estadisticas y dibuja la ocupación, la tarifa promedio, la estadía promedio, los huéspedes
 // recurrentes y las cancelaciones por tramo. Las cuentas vienen hechas del back; cómo se leen, de EstadisticasModelo.
 //
+// El período se elige por fechas, o con un atajo (este mes, las temporadas de la unidad…). Es uno solo para toda
+// la página: así una unidad sin temporadas también se puede ver y comparar.
+//
 // Lo que pidió Marisa: "Comparar con otra unidad" abre un segundo panel igual al primero. Los dos paneles son la
-// misma ruta pedida dos veces, cada uno con su temporada, y la tarjeta que anduvo mejor queda marcada.
+// misma ruta pedida dos veces, con el mismo período, y la tarjeta que anduvo mejor queda marcada.
 //
 // La ven el propietario y el administrador asignado. El selector de unidades es del propietario (son las suyas);
 // el administrador entra desde su cartera, con la unidad ya en la URL.
@@ -13,6 +16,7 @@ const paneles = {
   b: { unidadId: null, datos: null }, // el de comparar: vacío hasta que elija una unidad
 };
 let unidades = []; // las del propietario, para los selectores; vacío si entra el administrador
+let periodo = null; // {desde, hasta}: las fechas que se están mirando en los dos paneles
 
 // Muestra un error que impide seguir (unidad ajena, id inválido, sin conexión) y deja la página a la vista
 function mostrarError(texto) {
@@ -20,15 +24,14 @@ function mostrarError(texto) {
   document.body.hidden = false;
 }
 
-// Pide las estadísticas de una unidad. temporadaId en null deja que el back elija la temporada en curso.
-// Devuelve el JSON del back, o null si no se pudo (ya mostró el error en el panel).
-async function pedirEstadisticas(lado, unidadId, temporadaId) {
+// Pide las estadísticas de una unidad. `consulta` es {desde, hasta}, {temporada_id} (un enlace viejo) o {} para que
+// el back elija el período. Devuelve el JSON del back, o null si no se pudo (ya mostró el error en el panel).
+async function pedirEstadisticas(lado, unidadId, consulta) {
   const panel = document.getElementById(`panel-${lado}`);
   const error = panel.querySelector("[data-error]");
   error.textContent = "";
 
-  const parametros = new URLSearchParams({ id: unidadId });
-  if (temporadaId !== null) parametros.set("temporada_id", temporadaId);
+  const parametros = new URLSearchParams({ id: unidadId, ...consulta });
 
   let respuesta;
   let resultado;
@@ -46,11 +49,50 @@ async function pedirEstadisticas(lado, unidadId, temporadaId) {
   return resultado;
 }
 
-// Carga (o recarga) un panel y vuelve a dibujar los dos: la comparación depende de los dos a la vez
-async function cargarPanel(lado, unidadId, temporadaId = null) {
-  const datos = await pedirEstadisticas(lado, unidadId, temporadaId);
+// Carga (o recarga) un panel con el período de la página y vuelve a dibujar los dos: la comparación depende de los
+// dos a la vez
+async function cargarPanel(lado, unidadId) {
+  const datos = await pedirEstadisticas(lado, unidadId, periodo);
   if (datos !== null) paneles[lado] = { unidadId, datos };
   dibujar(); // aunque haya fallado: los selectores vuelven a lo que sí se está mostrando, y el error queda a la vista
+}
+
+// Cambia el período de la página: lo valida, recarga los paneles que estén abiertos y lo deja en la URL
+async function cambiarPeriodo(desde, hasta) {
+  const error = document.getElementById("error-periodo");
+  error.textContent = EstadisticasModelo.errorDelPeriodo(desde, hasta) ?? "";
+  if (error.textContent !== "") return;
+
+  periodo = { desde, hasta };
+  const abiertos = ["a", "b"].filter((lado) => paneles[lado].unidadId !== null);
+  await Promise.all(abiertos.map((lado) => pedirEstadisticas(lado, paneles[lado].unidadId, periodo)
+    .then((datos) => { if (datos !== null) paneles[lado] = { unidadId: paneles[lado].unidadId, datos }; })));
+  dibujar();
+  actualizarUrl();
+}
+
+// "AAAA-MM-DD" de hoy, en la hora de Argentina (la misma que usa el back)
+function hoy() {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Argentina/Buenos_Aires" }).format(new Date());
+}
+
+// El formulario del período al día: las fechas que se miran, los atajos (con las temporadas de la unidad de la
+// izquierda), el texto del período y el aviso de las noches que todavía no pasaron
+function dibujarPeriodo() {
+  const { datos } = paneles.a;
+  document.getElementById("periodo-desde").value = periodo.desde;
+  document.getElementById("periodo-hasta").value = periodo.hasta;
+
+  const atajos = EstadisticasModelo.atajos(hoy(), datos?.temporadas ?? []);
+  const elegido = atajos.find((atajo) => atajo.desde === periodo.desde && atajo.hasta === periodo.hasta);
+  llenarSelect(
+    document.getElementById("periodo-atajo"),
+    [{ valor: "", texto: elegido ? "Otro período…" : "Elegí un período…" }, ...atajos.map(({ valor, texto }) => ({ valor, texto }))],
+    elegido?.valor ?? "",
+  );
+
+  document.getElementById("texto-periodo").textContent = EstadisticasModelo.textoPeriodo(periodo, datos?.temporada ?? null);
+  document.getElementById("aviso-por-venir").hidden = periodo.hasta < hoy();
 }
 
 // Las opciones de un <select>, con una elegida. Se usa new Option: el nombre nunca se interpreta como HTML.
@@ -64,8 +106,8 @@ function llenarSelect(select, opciones, elegida) {
   );
 }
 
-// Dibuja un panel completo: el nombre de la unidad, su selector de temporada y, según el estado, las tarjetas
-// o el mensaje de vacío que corresponda. Los dos estados vacíos dicen cosas distintas.
+// Dibuja un panel completo: el nombre de la unidad y, según el estado, las tarjetas o el mensaje de que en esas
+// fechas no hubo movimiento.
 function dibujarPanel(lado) {
   const panel = document.getElementById(`panel-${lado}`);
   const { datos } = paneles[lado];
@@ -74,14 +116,6 @@ function dibujarPanel(lado) {
 
   panel.querySelector("[data-nombre]").textContent = datos.unidad.nombre;
 
-  const temporadas = panel.querySelector("[data-temporada]");
-  llenarSelect(
-    temporadas,
-    datos.temporadas.map((temporada) => ({ valor: temporada.id, texto: EstadisticasModelo.textoTemporada(temporada) })),
-    datos.temporada === null ? "" : datos.temporada.id,
-  );
-  panel.querySelector("[data-temporada-campo]").hidden = datos.temporadas.length === 0;
-
   const estado = EstadisticasModelo.estado(datos);
   const vacio = panel.querySelector("[data-vacio]");
   const numeros = panel.querySelector("[data-numeros]");
@@ -89,16 +123,8 @@ function dibujarPanel(lado) {
   numeros.hidden = !vacio.hidden;
 
   if (estado !== EstadisticasModelo.CON_DATOS) {
-    const sinTemporadas = estado === EstadisticasModelo.SIN_TEMPORADAS;
-    vacio.querySelector("[data-vacio-titulo]").textContent = sinTemporadas
-      ? EstadisticasModelo.TEXTO_SIN_TEMPORADAS
-      : EstadisticasModelo.TEXTO_SIN_DATOS;
-    vacio.querySelector("[data-vacio-detalle]").textContent = sinTemporadas
-      ? EstadisticasModelo.DETALLE_SIN_TEMPORADAS
-      : EstadisticasModelo.DETALLE_SIN_DATOS;
-    const alCalendario = vacio.querySelector("[data-vacio-enlace]");
-    alCalendario.href = `temporadas-unidad.html?id=${paneles[lado].unidadId}`;
-    alCalendario.hidden = !sinTemporadas;
+    vacio.querySelector("[data-vacio-titulo]").textContent = EstadisticasModelo.textoSinDatos(datos);
+    vacio.querySelector("[data-vacio-detalle]").textContent = EstadisticasModelo.DETALLE_SIN_DATOS;
     return;
   }
 
@@ -134,7 +160,7 @@ function dibujarTarjetas(panel, estadisticas) {
 function dibujarCancelaciones(panel, estadisticas) {
   const total = EstadisticasModelo.totalCancelaciones(estadisticas);
   panel.querySelector("[data-cancelaciones-total]").textContent =
-    total === 0 ? "Nadie canceló en esta temporada." : "Según cuánto faltaba para cobrarle el saldo al huésped:";
+    total === 0 ? "Nadie canceló en estas fechas." : "Según cuánto faltaba para cobrarle el saldo al huésped:";
   panel.querySelector("[data-tramos]").hidden = total === 0;
   panel.querySelector("[data-tramos]").replaceChildren(
     ...EstadisticasModelo.cancelaciones(estadisticas).map((tramo) => {
@@ -149,8 +175,8 @@ function dibujarCancelaciones(panel, estadisticas) {
   );
 }
 
-// Con las dos unidades a la vista, marca en cada tarjeta cuál de las dos anduvo mejor. Si alguna temporada no tuvo
-// una sola reserva no se marca nada: ganarle a una temporada vacía no dice nada (lo decide el modelo).
+// Con las dos unidades a la vista, marca en cada tarjeta cuál de las dos anduvo mejor. Si alguna no tuvo una sola
+// reserva en el período no se marca nada: ganarle a una unidad sin movimiento no dice nada (lo decide el modelo).
 function marcarMejores() {
   for (const tarjeta of document.querySelectorAll(".tarjeta-numero")) {
     tarjeta.classList.remove("mejor");
@@ -171,7 +197,9 @@ function marcarMejores() {
   }
 }
 
+// Dibuja toda la página con lo que se está mirando: el período, los dos paneles y los botones de comparar
 function dibujar() {
+  dibujarPeriodo();
   dibujarPanel("a");
   dibujarPanel("b");
   actualizarSelectoresDeUnidad();
@@ -209,25 +237,34 @@ async function cargarUnidades() {
   }
 }
 
-// Deja en la URL la unidad y la temporada que se están mirando (las del panel de la izquierda), así la página se
-// puede compartir o recargar sin perder lo que se estaba mirando. El panel de comparar no va a la URL.
+// Deja en la URL la unidad de la izquierda y el período, así la página se puede compartir o recargar sin perder lo
+// que se estaba mirando. El panel de comparar no va a la URL.
 function actualizarUrl() {
-  const { unidadId, datos } = paneles.a;
-  const parametros = new URLSearchParams({ id: unidadId });
-  if (datos !== null && datos.temporada !== null) parametros.set("temporada_id", datos.temporada.id);
+  const { unidadId } = paneles.a;
+  const parametros = new URLSearchParams({ id: unidadId, desde: periodo.desde, hasta: periodo.hasta });
   history.replaceState(null, "", `?${parametros}`);
   document.getElementById("enlace-volver").href = `configurar-unidad.html?id=${unidadId}`;
 }
 
+// Elegir otra unidad en un panel la carga con el mismo período
 function escucharPanel(lado) {
   const panel = document.getElementById(`panel-${lado}`);
-  panel.querySelector("[data-temporada]").addEventListener("change", async (evento) => {
-    await cargarPanel(lado, paneles[lado].unidadId, evento.target.value);
+  panel.querySelector("[data-unidad]").addEventListener("change", async (evento) => {
+    await cargarPanel(lado, Number(evento.target.value));
     if (lado === "a") actualizarUrl();
   });
-  panel.querySelector("[data-unidad]").addEventListener("change", async (evento) => {
-    await cargarPanel(lado, Number(evento.target.value), null); // cada unidad arranca en su temporada en curso
-    if (lado === "a") actualizarUrl();
+}
+
+// El formulario del período: "Ver estadísticas" con las fechas escritas, o un atajo que las completa y las aplica
+function escucharPeriodo() {
+  document.getElementById("form-periodo").addEventListener("submit", (evento) => {
+    evento.preventDefault();
+    cambiarPeriodo(document.getElementById("periodo-desde").value, document.getElementById("periodo-hasta").value);
+  });
+  document.getElementById("periodo-atajo").addEventListener("change", (evento) => {
+    const atajo = EstadisticasModelo.atajos(hoy(), paneles.a.datos?.temporadas ?? [])
+      .find(({ valor }) => valor === evento.target.value);
+    if (atajo !== undefined) cambiarPeriodo(atajo.desde, atajo.hasta);
   });
 }
 
@@ -255,9 +292,14 @@ async function cargarPagina() {
   }
   document.getElementById("enlace-volver").href = `configurar-unidad.html?id=${unidadId}`;
 
-  // con ?temporada_id= se abre esa temporada (un enlace compartido); sin él, el back muestra la que está en curso
-  const pedida = Number(new URLSearchParams(window.location.search).get("temporada_id"));
-  const datos = await pedirEstadisticas("a", unidadId, Number.isInteger(pedida) && pedida > 0 ? pedida : null);
+  // con ?desde=&hasta= se abren esas fechas; con ?temporada_id= (un enlace de antes), esa temporada; sin nada, el
+  // back elige: la temporada en curso o, si la unidad no tiene, las últimas 30 noches
+  const url = new URLSearchParams(window.location.search);
+  const pedida = Number(url.get("temporada_id"));
+  let consulta = {};
+  if (url.get("desde") && url.get("hasta")) consulta = { desde: url.get("desde"), hasta: url.get("hasta") };
+  else if (Number.isInteger(pedida) && pedida > 0) consulta = { temporada_id: pedida };
+  const datos = await pedirEstadisticas("a", unidadId, consulta);
   if (datos === null) {
     // No hay con qué dibujar el panel, así que #estadisticas sigue oculto: el error del panel se muestra arriba,
     // afuera, o quedaría escondido con todo lo demás y la pantalla saldría en blanco.
@@ -267,13 +309,15 @@ async function cargarPagina() {
     return;
   }
   paneles.a = { unidadId, datos };
+  periodo = { desde: datos.periodo.desde, hasta: datos.periodo.hasta };
   document.title = `Estadísticas de ${datos.unidad.nombre}`;
 
   escucharPanel("a");
   escucharPanel("b");
+  escucharPeriodo();
   document.getElementById("comparar").addEventListener("click", () => {
     const otra = opcionesDeUnidad("b")[0];
-    if (otra !== undefined) cargarPanel("b", otra.valor, null);
+    if (otra !== undefined) cargarPanel("b", otra.valor);
   });
   document.getElementById("dejar-de-comparar").addEventListener("click", () => {
     paneles.b = { unidadId: null, datos: null };
@@ -282,7 +326,7 @@ async function cargarPagina() {
   });
 
   dibujar();
-  actualizarUrl(); // si el back eligió la temporada, que quede a la vista en la URL
+  actualizarUrl(); // si el back eligió el período, que quede a la vista en la URL
   document.getElementById("estadisticas").hidden = false;
   document.body.hidden = false;
 }

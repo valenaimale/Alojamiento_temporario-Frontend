@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<!-- Las estadísticas de una unidad por temporada (?id=), RF-12. Las ve el propietario y el administrador asignado.
+<!-- Las estadísticas de una unidad en un período (?id=&desde=&hasta=), RF-12. El período se elige por fechas o con un
+     atajo (las temporadas de la unidad, este mes, etc.), y es el mismo para las dos unidades al comparar. Las ve el propietario y el administrador asignado.
      Son datos calculados sobre las reservas: ocupación, tarifa promedio, estadía promedio, huéspedes recurrentes y
      cancelaciones por tramo. "Comparar con otra unidad" (lo que pidió Marisa) abre un segundo panel igual al primero. -->
 <html lang="es">
@@ -7,7 +8,7 @@
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
         <title>Estadísticas de la unidad</title>
-        <meta name="description" content="Mirá cómo le fue a tu alojamiento en cada temporada">
+        <meta name="description" content="Mirá cómo le fue a tu alojamiento en las fechas que elijas">
         <link rel="stylesheet" href="../../estilos/style.css">
         <link rel="stylesheet" href="../../estilos/politica-unidad.css">
         <link rel="stylesheet" href="../../estilos/estadisticas-unidad.css">
@@ -35,13 +36,32 @@
                 <div class="encabezado-estadisticas">
                     <div>
                         <h1>Estadísticas</h1>
-                        <p>Cómo le fue a tu alojamiento en cada temporada. No se cargan a mano: salen de tus reservas y se actualizan solas.</p>
+                        <p>Cómo le fue a tu alojamiento en las fechas que elijas. No se cargan a mano: salen de tus reservas y se actualizan solas.</p>
                     </div>
                     <div class="acciones">
                         <button type="button" class="boton" id="comparar" hidden>Comparar con otra unidad</button>
                         <button type="button" class="boton" id="dejar-de-comparar" hidden>Dejar de comparar</button>
                     </div>
                 </div>
+
+                <!-- el período: uno solo para las dos unidades, así la comparación es pareja -->
+                <form class="periodo" id="form-periodo" novalidate>
+                    <label>Desde
+                        <input type="date" id="periodo-desde" required>
+                    </label>
+                    <label><span>Hasta <span class="aclaracion">(incluida)</span></span>
+                        <input type="date" id="periodo-hasta" required>
+                    </label>
+                    <label>Atajos
+                        <select id="periodo-atajo">
+                            <option value="">Elegí un período…</option>
+                        </select>
+                    </label>
+                    <button type="submit" class="boton boton-primario">Ver estadísticas</button>
+                </form>
+                <p class="mensaje-error" id="error-periodo" role="alert"></p>
+                <p class="texto-periodo" id="texto-periodo" aria-live="polite"></p>
+                <p class="ayuda" id="aviso-por-venir" hidden>Las noches que todavía no pasaron no cuentan para la ocupación: en cada unidad vas a ver cuántas ya están reservadas.</p>
 
                 <div class="paneles">
                     <section class="panel-estadisticas" id="panel-a" aria-labelledby="nombre-a">
@@ -50,16 +70,12 @@
                             <label data-unidad-campo hidden>Unidad
                                 <select data-unidad></select>
                             </label>
-                            <label data-temporada-campo>Temporada
-                                <select data-temporada></select>
-                            </label>
                         </div>
                         <p class="mensaje-error" role="alert" data-error></p>
 
                         <div class="estado-vacio" data-vacio hidden>
                             <p class="vacio-titulo" data-vacio-titulo></p>
                             <p class="ayuda" data-vacio-detalle></p>
-                            <a class="boton" href="temporadas-unidad.html" data-vacio-enlace hidden>Ir al calendario</a>
                         </div>
 
                         <div data-numeros hidden>
@@ -78,16 +94,12 @@
                             <label data-unidad-campo hidden>Unidad
                                 <select data-unidad></select>
                             </label>
-                            <label data-temporada-campo>Temporada
-                                <select data-temporada></select>
-                            </label>
                         </div>
                         <p class="mensaje-error" role="alert" data-error></p>
 
                         <div class="estado-vacio" data-vacio hidden>
                             <p class="vacio-titulo" data-vacio-titulo></p>
                             <p class="ayuda" data-vacio-detalle></p>
-                            <a class="boton" href="temporadas-unidad.html" data-vacio-enlace hidden>Ir al calendario</a>
                         </div>
 
                         <div data-numeros hidden>
