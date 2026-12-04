@@ -21,6 +21,7 @@
     <script src="../../funcionalidades/horarios-modelo.js" defer></script>
     <script src="../../funcionalidades/mis-reservas.js" defer></script>
     <link rel="stylesheet" href="../../estilos/haylugar.css" />
+    <link rel="stylesheet" href="../../estilos/cambio-de-fechas.css" />
     <link rel="icon" href="../../imagenes/marca.svg" type="image/svg+xml" />
     <script src="../../funcionalidades/interfaz.js" defer></script>
   </head>
@@ -51,13 +52,16 @@
     <template id="formulario-cambio-fechas">
       <details class="opciones-reserva cambio-fechas">
         <summary>Modificar fechas</summary>
-        <p>Podés extender, reducir o mover tu estadía antes del ingreso. Si el total baja, se descuenta del saldo pendiente; el cambio no devuelve dinero ya pagado.</p>
+        <p>Podés extender, acortar o mover tu estadía hasta el día anterior al ingreso. Elegí las fechas nuevas y consultá: te mostramos el total, lo que se retiene, lo que pagás ahora y el saldo que te queda, antes de confirmar. Consultar no cambia nada.</p>
+        <p class="enlace-ayuda-cambio"><a href="../ayuda/cambio-de-fechas.html" target="_blank" rel="noopener">Todo lo que necesitás saber sobre la modificación de fechas ↗</a></p>
         <form>
           <label>Nuevo ingreso <input name="ingreso" type="date" required></label>
           <label>Nuevo egreso <input name="egreso" type="date" required></label>
           <button class="boton boton-secundario" type="submit">Consultar diferencia</button>
         </form>
         <p role="status" data-testid="estado-cambio-fechas"></p>
+        <!-- el detalle de la cotización (cambiar-fechas.js, dibujarCotizacionCambio) -->
+        <div class="cotizacion-cambio" data-testid="cotizacion-cambio-fechas" hidden></div>
         <button class="boton boton-primario" type="button" hidden>Confirmar cambio</button>
       </details>
     </template>

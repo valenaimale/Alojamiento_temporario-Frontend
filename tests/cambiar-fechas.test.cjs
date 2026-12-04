@@ -1,6 +1,10 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { validarVistaCambio, mismaCotizacionCambio, resultadoCambioFechas } = require('../funcionalidades/cambiar-fechas');
+// En el navegador los formatos vienen de unidades-comun.js: acá se definen iguales
+global.formatearFecha = fecha => fecha.slice(0, 10).split('-').reverse().join('/');
+global.formatearPrecio = monto => new Intl.NumberFormat('es-AR', { style: 'currency', currency: 'ARS' }).format(Number(monto));
+const { validarVistaCambio, mismaCotizacionCambio, resultadoCambioFechas, fechaCobroDelGrupo, explicacionCambio } =
+  require('../funcionalidades/cambiar-fechas');
 
 const pedido = { reserva_id: 2, ingreso: '2026-12-04', egreso: '2026-12-09' };
 function cotizacion() {
@@ -69,4 +73,76 @@ test('rechaza una cotización que promete devolver dinero por cambiar fechas', (
   const vista = { ...cotizacion(), devolucion: '40.00' };
   // Act / Assert.
   assert.throws(() => validarVistaCambio(vista, pedido), /verificar la cotización/);
+});
+
+// Una cotización completa, como la devuelve GET /reservas/cambio-fechas, con los cambios de cada test
+function cotizacionCompleta(cambios = {}) {
+  return {
+    reserva_id: 2, tipo: 'reducir', diferencia: '-70000.00', pagado: '70000.00', retencion: '7000.00',
+    a_pagar_ahora: '0.00', devolucion: '0.00', saldo_nuevo: '217000.00', se_paga_ahora: false,
+    anterior: { ingreso: '2027-01-10', egreso: '2027-01-15', noches: 5, importe_total: '350000.00', fecha_cobro: '2027-01-05' },
+    nuevo: { ingreso: '2027-01-10', egreso: '2027-01-14', noches: 4, importe_total: '280000.00', porcentaje_descuento: null, fecha_cobro: '2027-01-05' },
+    ...cambios,
+  };
+}
+
+// Al acortar se ve la retención, y el saldo con su fecha
+test('la explicación de una reducción muestra la retención y el saldo con su fecha', () => {
+  // Arrange.
+  const reserva = { id: 2, saldo: '280000.00', fecha_cobro: '2027-01-05' };
+  // Act.
+  const explicacion = explicacionCambio(cotizacionCompleta(), reserva);
+  // Assert.
+  assert.equal(explicacion.titulo, 'Acortás tu estadía: de 5 a 4 noches');
+  assert.deepEqual(explicacion.cuenta.map(linea => linea.clave), ['pagado', 'retencion', 'a_pagar_ahora', 'saldo_nuevo']);
+  assert.match(explicacion.explicacion, /se retienen \$\s?7\.000,00/);
+  assert.match(explicacion.explicacion, /saldo de \$\s?217\.000,00, que se paga hasta el 05\/01\/2027/);
+  assert.equal(explicacion.grupal, null);
+});
+
+// Si hay que pagar en el momento se avisa el plazo, y que incluye el saldo pendiente
+test('la explicación de un pago en el momento avisa los 10 minutos y que incluye el saldo', () => {
+  // Arrange.
+  const vista = cotizacionCompleta({ tipo: 'correr', diferencia: '0.00', retencion: '0.00', a_pagar_ahora: '280000.00', saldo_nuevo: '0.00', se_paga_ahora: true });
+  // Act.
+  const explicacion = explicacionCambio(vista, { id: 2, saldo: '280000.00' });
+  // Assert.
+  assert.ok(!explicacion.cuenta.some(linea => linea.clave === 'retencion'));
+  assert.match(explicacion.explicacion, /pagar \$\s?280\.000,00 en el momento, que incluye el saldo/);
+  assert.match(explicacion.explicacion, /10 minutos/);
+});
+
+// En una grupal, el saldo vence en la fecha de cobro más temprana de las unidades que todavía lo deben (#79)
+test('en una grupal, adelantar una unidad adelanta la fecha del saldo de todo el grupo', () => {
+  // Arrange.
+  const grupo = { id: 7 };
+  const esta = { id: 2, grupo, estado: 'confirmada', saldo: '280000.00', fecha_cobro: '2027-01-15' };
+  const reservas = [
+    esta,
+    { id: 3, grupo, estado: 'confirmada', saldo: '100000.00', fecha_cobro: '2027-01-15' },
+    { id: 4, grupo, estado: 'cancelada', saldo: '100000.00', fecha_cobro: '2027-01-01' },
+    { id: 5, estado: 'confirmada', saldo: '1.00', fecha_cobro: '2026-12-20' },
+  ];
+  const vista = cotizacionCompleta({ tipo: 'correr', retencion: '0.00', saldo_nuevo: '280000.00',
+    nuevo: { ...cotizacionCompleta().nuevo, ingreso: '2027-01-10', egreso: '2027-01-15', fecha_cobro: '2027-01-05' } });
+  // Act.
+  const antes = fechaCobroDelGrupo(esta, null, reservas);
+  const despues = fechaCobroDelGrupo(esta, vista, reservas);
+  const explicacion = explicacionCambio(vista, esta, reservas);
+  // Assert: la cancelada y la de otro grupo no cuentan.
+  assert.equal(antes, '2027-01-15');
+  assert.equal(despues, '2027-01-05');
+  assert.match(explicacion.grupal, /hasta el 05\/01\/2027 a las 23:59/);
+  assert.match(explicacion.grupal, /pasa del 15\/01\/2027 al 05\/01\/2027/);
+  assert.match(explicacion.explicacion, /se paga junto con el resto de la reserva grupal/);
+});
+
+// Si nadie del grupo debe saldo, no se inventa una fecha
+test('en una grupal sin saldo pendiente no hay fecha de cobro', () => {
+  // Arrange.
+  const grupo = { id: 7 };
+  const esta = { id: 2, grupo, estado: 'confirmada', saldo: '0.00', fecha_cobro: '2027-01-15' };
+  // Act / Assert.
+  assert.equal(fechaCobroDelGrupo(esta, null, [esta, { id: 3, grupo, estado: 'confirmada', saldo: '0.00', fecha_cobro: '2027-01-15' }]), null);
+  assert.equal(fechaCobroDelGrupo({ id: 9 }, null, []), null);
 });

@@ -1,0 +1,113 @@
+/* Modificar fechas: el detalle de la cotización (cambiar-fechas.js): antes y después en una tabla, la cuenta en filas y una explicación.
+   Lo usa también la ayuda (vistas/ayuda/cambio-de-fechas.html). */
+.enlace-ayuda-cambio {
+  margin: 4px 0 8px;
+  font-weight: 600;
+}
+
+.cotizacion-cambio {
+  display: grid;
+  gap: 12px;
+  margin: 12px 0;
+  padding: 16px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm, 8px);
+  background: var(--color-gray-light);
+  max-width: 640px;
+}
+.cotizacion-cambio p {
+  margin: 0;
+}
+
+.cotizacion-comparacion {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+.cotizacion-comparacion th,
+.cotizacion-comparacion td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--color-border);
+  text-align: left;
+  vertical-align: top;
+  background: transparent; /* sin el fondo gris de las tablas comunes: ya está dentro del recuadro */
+}
+.cotizacion-comparacion thead th {
+  font-size: 0.8rem;
+  color: var(--color-text-muted);
+}
+.cotizacion-comparacion tbody th {
+  font-weight: 600;
+}
+
+/* La cuenta: el concepto a la izquierda y el monto a la derecha */
+.cotizacion-cuenta {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+.cotizacion-cuenta > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+.cotizacion-cuenta dt small {
+  display: block;
+  font-weight: 400;
+}
+.cotizacion-cuenta dd {
+  margin: 0;
+  font-weight: 600;
+  white-space: nowrap;
+}
+/* Lo que se paga ahora y el saldo que queda son lo que más importa: van resaltados */
+.cotizacion-cuenta .cotizacion-a-pagar-ahora,
+.cotizacion-cuenta .cotizacion-saldo-nuevo {
+  padding-top: 6px;
+  border-top: 1px solid var(--color-border);
+  font-weight: 600;
+}
+
+.cotizacion-grupal {
+  padding: 10px 14px;
+  border-left: 4px solid var(--color-primary);
+  background: var(--color-primary-light);
+  border-radius: 4px;
+}
+
+/* ---------- La página de ayuda (vistas/ayuda/cambio-de-fechas.html) ---------- */
+/* El resumen de arriba: lo esencial en cuatro puntos */
+.resumen-cambio {
+  margin-bottom: 24px;
+}
+.resumen-cambio ul {
+  margin: 8px 0 0;
+  padding-left: 20px;
+}
+
+/* La fórmula de la retención, destacada para que se lea de un vistazo */
+.formula-ayuda {
+  padding: 10px 14px;
+  border-radius: 4px;
+  background: var(--color-gray-light);
+  font-family: inherit;
+}
+
+.ayuda-cambio-fechas caption {
+  padding: 6px 0;
+  text-align: left;
+  font-weight: 600;
+}
+
+/* El simulador: la reserva arriba, las dos fechas al lado y el botón abajo */
+.form-simulador {
+  display: grid;
+  gap: 12px;
+  max-width: 640px;
+}
+.form-simulador select {
+  width: 100%;
+}
+.form-simulador button {
+  justify-self: start;
+}
