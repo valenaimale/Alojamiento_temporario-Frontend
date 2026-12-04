@@ -46,7 +46,7 @@
         <strong>En resumen</strong>
         <ul>
           <li>Si el total <strong>sube</strong>, la diferencia se suma a tu saldo, o la pagás en el momento si ya no queda saldo por pagar.</li>
-          <li>Si el total <strong>baja</strong>, se descuenta de tu saldo. Al acortar, se retiene una parte de la seña de las noches que liberás.</li>
+          <li>Si el total <strong>baja</strong>, se descuenta de tu saldo. Si te quedás con <strong>menos noches</strong>, se aplica la política de cancelación sobre tu seña, como si cancelaras.</li>
           <li><strong>Un cambio nunca devuelve plata.</strong> Si ya pagaste más de lo que costaría la reserva nueva, el cambio no se puede hacer.</li>
           <li>La <strong>fecha de cobro del saldo</strong> se vuelve a calcular: 5 días antes del ingreso nuevo.</li>
         </ul>
@@ -63,14 +63,14 @@
 
       <section class="tarjeta seccion-rol" id="casos" aria-labelledby="titulo-casos">
         <h2 id="titulo-casos">Los tres casos</h2>
-        <p>No tenés que elegir el caso: lo reconocemos solos según las fechas nuevas.</p>
+        <p>No tenés que elegir el caso: lo reconocemos solos según <strong>cuántas noches</strong> quedan con las fechas nuevas.</p>
         <div class="tabla-ayuda" role="region" aria-label="Los tres casos de cambio de fechas" tabindex="0">
           <table>
-            <thead><tr><th scope="col">Caso</th><th scope="col">Fechas nuevas</th><th scope="col">Qué pasa con la plata</th></tr></thead>
+            <thead><tr><th scope="col">Caso</th><th scope="col">Noches</th><th scope="col">Qué pasa con la plata</th></tr></thead>
             <tbody>
-              <tr><td><strong>Extender</strong></td><td>El mismo ingreso y una salida más tarde.</td><td>Pagás las noches que sumás.</td></tr>
-              <tr><td><strong>Acortar</strong></td><td>Dentro de las fechas que ya tenés, con menos noches.</td><td>El total baja y se descuenta de tu saldo, pero se <a href="#retencion">retiene</a> una parte de la seña de las noches que liberás.</td></tr>
-              <tr><td><strong>Mover</strong></td><td>Cualquier otro cambio: otro ingreso, con las mismas noches o con otra cantidad.</td><td>Se calcula el total de las fechas nuevas. Si sube, pagás la diferencia; si baja, se descuenta de tu saldo, <strong>sin retención</strong>.</td></tr>
+              <tr><td><strong>Sumar noches</strong></td><td>Más noches que ahora.</td><td>Pagás la diferencia con el total nuevo.</td></tr>
+              <tr><td><strong>Acortar</strong></td><td>Menos noches que ahora, en tus mismas fechas o en otras.</td><td>El total nuevo se descuenta de tu saldo, y se <a href="#retencion">retiene</a> lo que diga la política de cancelación sobre tu seña, como si cancelaras.</td></tr>
+              <tr><td><strong>Mover</strong></td><td>Las mismas noches, en otras fechas.</td><td>Es solo un cambio de precio: si sube, pagás la diferencia; si baja, se descuenta de tu saldo. <strong>Sin retención.</strong></td></tr>
             </tbody>
           </table>
         </div>
@@ -111,28 +111,31 @@
       <section class="tarjeta seccion-rol" id="retencion" aria-labelledby="titulo-retencion">
         <h2 id="titulo-retencion">Qué se retiene al acortar</h2>
         <p>
-          Acortar la estadía es como cancelar algunas noches. Por eso se aplica la <strong>política de cancelación</strong>
-          del alojamiento, pero solo sobre la parte de la seña que corresponde a las noches que liberás:
+          Sacar noches es como cancelar una parte de la reserva: el alojamiento ya las tenía guardadas para vos. Por eso, si te
+          quedás con <strong>menos noches</strong>, se aplica la <strong>política de cancelación</strong> igual que si
+          cancelaras: se retiene el porcentaje de tu seña que corresponde al tramo.
         </p>
-        <p class="formula-ayuda"><strong>Retención</strong> = % del tramo × seña × (lo que costaban las noches que liberás ÷ total anterior)</p>
+        <p class="formula-ayuda"><strong>Retención</strong> = % del tramo × seña</p>
         <p>
           El <strong>% del tramo</strong> depende de cuántos días faltan para tu fecha de cobro actual: más de 30, de 15 a 30 o
           menos de 15. Cada alojamiento define sus porcentajes; los ves en el detalle antes de reservar.
         </p>
+        <p>
+          <strong>Nunca se retiene más de lo que te ahorrás</strong> con las noches que sacás. En el peor caso, acortar te cuesta
+          lo mismo que no acortar, nunca más.
+        </p>
         <div class="tabla-ayuda" role="region" aria-label="Ejemplo de retención" tabindex="0">
           <table>
-            <caption>Ejemplo: 5 noches a $ 70.000, seña del 20 %, liberás 1 noche, tramo del 50 %</caption>
+            <caption>Ejemplo: 5 noches a $ 70.000, seña del 20 % pagada, acortás a 4 noches, tramo del 50 %</caption>
             <tbody>
-              <tr><th scope="row">Total anterior</th><td>$ 350.000</td></tr>
-              <tr><th scope="row">Seña pagada (20 %)</th><td>$ 70.000</td></tr>
-              <tr><th scope="row">Noches que liberás</th><td>1 noche, $ 70.000: la quinta parte del total</td></tr>
-              <tr><th scope="row">Retención</th><td>50 % × $ 70.000 × 1/5 = <strong>$ 7.000</strong></td></tr>
-              <tr><th scope="row">Total nuevo</th><td>$ 280.000 (4 noches)</td></tr>
-              <tr><th scope="row">Saldo que te queda</th><td>$ 280.000 + $ 7.000 − $ 70.000 ya pagados = <strong>$ 217.000</strong></td></tr>
+              <tr><th scope="row">Total nuevo</th><td>$ 280.000 (4 noches): te ahorrás $ 70.000</td></tr>
+              <tr><th scope="row">Seña pagada</th><td>$ 70.000</td></tr>
+              <tr><th scope="row">Retención</th><td>50 % × $ 70.000 = <strong>$ 35.000</strong></td></tr>
+              <tr><th scope="row">Saldo que te queda</th><td>$ 280.000 + $ 35.000 − $ 70.000 ya pagados = <strong>$ 245.000</strong> (antes era $ 280.000)</td></tr>
             </tbody>
           </table>
         </div>
-        <p class="ayuda">Mover la estadía (sin acortarla dentro de tus fechas) no tiene retención, aunque el total baje.</p>
+        <p class="ayuda">Si movés la estadía con las mismas noches no hay retención, aunque el total baje: es solo un cambio de precio.</p>
       </section>
 
       <section class="tarjeta seccion-rol" id="ejemplos" aria-labelledby="titulo-ejemplos">
@@ -146,7 +149,9 @@
             <thead><tr><th scope="col">Cambio</th><th scope="col">Total nuevo</th><th scope="col">Se retiene</th><th scope="col">Pagás ahora</th><th scope="col">Saldo que te queda</th></tr></thead>
             <tbody>
               <tr><td>Extender 1 noche</td><td>$ 420.000</td><td>$ 0</td><td>$ 0</td><td>$ 350.000</td></tr>
-              <tr><td>Acortar 1 noche (tramo del 50 %)</td><td>$ 280.000</td><td>$ 7.000</td><td>$ 0</td><td>$ 217.000</td></tr>
+              <tr><td>Acortar 1 noche (tramo del 50 %)</td><td>$ 280.000</td><td>$ 35.000</td><td>$ 0</td><td>$ 245.000</td></tr>
+              <tr><td>Acortar 1 noche (tramo del 100 %)</td><td>$ 280.000</td><td>$ 70.000: lo que te ahorrás, el tope</td><td>$ 0</td><td>$ 280.000</td></tr>
+              <tr><td>Mover y acortar a 3 noches (tramo del 50 %)</td><td>$ 210.000</td><td>$ 35.000</td><td>$ 0</td><td>$ 175.000</td></tr>
               <tr><td>Mover 3 días, con el mismo precio por noche</td><td>$ 350.000</td><td>$ 0</td><td>$ 0</td><td>$ 280.000</td></tr>
               <tr><td>Mover a fechas de $ 60.000 la noche</td><td>$ 300.000</td><td>$ 0</td><td>$ 0</td><td>$ 230.000</td></tr>
               <tr><td>Extender 1 noche, con el saldo ya pagado</td><td>$ 420.000</td><td>$ 0</td><td>$ 70.000</td><td>$ 0</td></tr>

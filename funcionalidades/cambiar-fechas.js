@@ -111,10 +111,12 @@ function explicacionCambio(vista, reserva = {}, reservas = []) {
   }
 
   const cuenta = [{ clave: 'pagado', etiqueta: 'Ya pagaste', monto: formatearPrecio(vista.pagado ?? 0) }];
-  if (vista.tipo === 'reducir' || hayMonto(vista.retencion)) {
+  // con menos noches se aplica la política de cancelación sobre la seña (decisión #84 del back)
+  const acorta = Number(nuevo.noches) < Number(anterior.noches);
+  if (acorta || hayMonto(vista.retencion)) {
     cuenta.push({
-      clave: 'retencion', etiqueta: 'Se retiene por las noches que liberás', monto: formatearPrecio(vista.retencion),
-      ayuda: 'Es una parte de la seña de esas noches, según la política de cancelación del alojamiento.',
+      clave: 'retencion', etiqueta: 'Se retiene por acortar la estadía', monto: formatearPrecio(vista.retencion),
+      ayuda: 'Es el porcentaje de tu seña que fija la política de cancelación, como si cancelaras. Nunca más de lo que te ahorrás.',
     });
   }
   cuenta.push(
@@ -128,7 +130,7 @@ function explicacionCambio(vista, reserva = {}, reservas = []) {
   if (diferencia > 0) partes.push(`El total sube ${formatearPrecio(diferencia)}.`);
   if (diferencia < 0) {
     partes.push(`El total baja ${formatearPrecio(-diferencia)}` +
-      (hayMonto(vista.retencion) ? `; de las noches que liberás se retienen ${formatearPrecio(vista.retencion)}.` : '.'));
+      (hayMonto(vista.retencion) ? `; por acortar la estadía se retienen ${formatearPrecio(vista.retencion)} de tu seña.` : '.'));
   }
   if (vista.se_paga_ahora) {
     partes.push(`Al confirmar vas a pagar ${formatearPrecio(vista.a_pagar_ahora)} en el momento` +
