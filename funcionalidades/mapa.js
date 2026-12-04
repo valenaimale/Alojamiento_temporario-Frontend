@@ -104,4 +104,28 @@ function prepararMapaResultados(unidades, parametros) {
   dibujar();
 }
 
-if (typeof module !== "undefined") module.exports = { unidadesEnMapa };
+// El barrio y las distancias que cargó el propietario, en una línea: "Barrio Bosque · a 400 m de la playa · a 1.200 m del centro"
+function textoCercania(ubicacion) {
+  const partes = [];
+  if (ubicacion.barrio) partes.push(`Barrio ${ubicacion.barrio}`);
+  if (ubicacion.metros_playa != null) partes.push(`a ${Number(ubicacion.metros_playa).toLocaleString("es-AR")} m de la playa`);
+  if (ubicacion.metros_centro != null) partes.push(`a ${Number(ubicacion.metros_centro).toLocaleString("es-AR")} m del centro`);
+  return partes.join(" · ");
+}
+
+// El mapa del detalle (US3.2): el punto público que eligió el propietario, con su barrio y distancias.
+// Sin ubicación, la sección queda oculta. Se llama con la página ya visible, para que Leaflet sepa el tamaño del mapa.
+function prepararMapaDetalle(ubicacion, nombre) {
+  const seccion = document.getElementById("seccion-ubicacion");
+  seccion.hidden = !ubicacion;
+  if (!ubicacion) return;
+  const cercania = document.getElementById("cercania");
+  cercania.textContent = textoCercania(ubicacion);
+  cercania.hidden = cercania.textContent === "";
+  const punto = [Number(ubicacion.latitud), Number(ubicacion.longitud)];
+  const mapa = crearMapa();
+  mapa.setView(punto, 15);
+  L.marker(punto, { alt: `Ubicación aproximada de ${nombre}` }).addTo(mapa);
+}
+
+if (typeof module !== "undefined") module.exports = { unidadesEnMapa, textoCercania };

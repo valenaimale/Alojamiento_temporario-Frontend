@@ -3,6 +3,7 @@ const { test, expect } = require('../soporte/fixtures');
 const { PaginaListado } = require('../paginas/PaginaListado');
 const { PaginaInicioSesion } = require('../paginas/PaginaInicioSesion');
 const { PaginaUbicacionUnidad } = require('../paginas/PaginaUbicacionUnidad');
+const { PaginaDetalle } = require('../paginas/PaginaDetalle');
 const { URL_BACK } = require('../soporte/entorno');
 const { diasDesdeHoy } = require('../soporte/datos');
 
@@ -46,4 +47,25 @@ test('la propietaria marca un punto y su barrio persiste al reabrir la unidad', 
   await expect(editor.barrio).toHaveValue('Costanera');
   await expect(editor.latitud).toHaveValue(punto[0]);
   await expect(editor.longitud).toHaveValue(punto[1]);
+});
+
+// El huésped ve en el detalle dónde queda la unidad (el punto público, no la dirección); sin ubicación no hay mapa.
+test('el detalle muestra el mapa con el barrio y lo oculta si la unidad no tiene ubicación', async ({page}) => {
+  // Arrange
+  await page.route('https://tile.openstreetmap.org/**', ruta => ruta.fulfill({status: 204}));
+  const busqueda = new URLSearchParams({ingreso: diasDesdeHoy(10), egreso: diasDesdeHoy(13), personas: '2'});
+  const {unidades} = await (await page.request.get(`${URL_BACK}/buscar?${busqueda}`)).json();
+  const conMapa = unidades.find(u => u.nombre === 'Casa del Bosque');
+  const sinMapa = unidades.find(u => !u.ubicacion);
+  const detalle = new PaginaDetalle(page);
+
+  // Act
+  await detalle.abrir(conMapa.id);
+
+  // Assert
+  await expect(detalle.cercania).toHaveText('Barrio Bosque · a 400 m de la playa · a 600 m del centro');
+  await expect(detalle.marcador('Casa del Bosque')).toBeVisible();
+  await detalle.abrir(sinMapa.id);
+  await expect(detalle.nombre).toHaveText(sinMapa.nombre);
+  await expect(detalle.ubicacion).toBeHidden();
 });

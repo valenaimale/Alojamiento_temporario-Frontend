@@ -1,7 +1,7 @@
 // Visibilidad y orden del mapa a partir de los resultados que el back ya filtró.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { unidadesEnMapa } = require('../funcionalidades/mapa');
+const { unidadesEnMapa, textoCercania } = require('../funcionalidades/mapa');
 
 // Conserva el listado común y ordena las distancias desconocidas al final.
 test('filtra el barrio y ordena por cercanía solo las unidades ubicadas', () => {
@@ -14,4 +14,15 @@ test('filtra el barrio y ordena por cercanía solo las unidades ubicadas', () =>
   // Assert
   assert.deepEqual(visibles.map(u => u.id), [4, 3, 1]);
   assert.equal(unidades.length, 5);
+});
+
+// El detalle muestra solo lo que el propietario cargó, con los miles separados por punto.
+test('el texto de cercanía junta barrio y distancias, y omite lo que falta', () => {
+  // Arrange
+  const completa = {barrio: 'Bosque', metros_playa: 400, metros_centro: 1200};
+  const soloPlaya = {barrio: null, metros_playa: 0, metros_centro: null};
+  // Act
+  const textos = [textoCercania(completa), textoCercania(soloPlaya), textoCercania({})];
+  // Assert
+  assert.deepEqual(textos, ['Barrio Bosque · a 400 m de la playa · a 1.200 m del centro', 'a 0 m de la playa', '']);
 });
