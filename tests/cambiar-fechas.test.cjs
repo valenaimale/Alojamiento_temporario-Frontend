@@ -95,7 +95,7 @@ test('la explicación de una reducción muestra la retención y el saldo con su 
   // Assert.
   assert.equal(explicacion.titulo, 'Acortás tu estadía: de 5 a 4 noches');
   assert.deepEqual(explicacion.cuenta.map(linea => linea.clave), ['pagado', 'retencion', 'a_pagar_ahora', 'saldo_nuevo']);
-  assert.match(explicacion.explicacion, /se retienen \$\s?7\.000,00/);
+  assert.match(explicacion.explicacion, /por acortar la estadía se retienen \$\s?7\.000,00 de tu seña/);
   assert.match(explicacion.explicacion, /saldo de \$\s?217\.000,00, que se paga hasta el 05\/01\/2027/);
   assert.equal(explicacion.grupal, null);
 });
@@ -103,7 +103,11 @@ test('la explicación de una reducción muestra la retención y el saldo con su 
 // Si hay que pagar en el momento se avisa el plazo, y que incluye el saldo pendiente
 test('la explicación de un pago en el momento avisa los 10 minutos y que incluye el saldo', () => {
   // Arrange.
-  const vista = cotizacionCompleta({ tipo: 'correr', diferencia: '0.00', retencion: '0.00', a_pagar_ahora: '280000.00', saldo_nuevo: '0.00', se_paga_ahora: true });
+  // mueve las mismas 5 noches a 3 días del ingreso: la fecha de cobro ya llegó y se paga todo junto
+  const vista = cotizacionCompleta({
+    tipo: 'correr', diferencia: '0.00', retencion: '0.00', a_pagar_ahora: '280000.00', saldo_nuevo: '0.00', se_paga_ahora: true,
+    nuevo: { ingreso: '2027-01-12', egreso: '2027-01-17', noches: 5, importe_total: '350000.00', porcentaje_descuento: null, fecha_cobro: '2027-01-07' },
+  });
   // Act.
   const explicacion = explicacionCambio(vista, { id: 2, saldo: '280000.00' });
   // Assert.
@@ -145,4 +149,19 @@ test('en una grupal sin saldo pendiente no hay fecha de cobro', () => {
   // Act / Assert.
   assert.equal(fechaCobroDelGrupo(esta, null, [esta, { id: 3, grupo, estado: 'confirmada', saldo: '0.00', fecha_cobro: '2027-01-15' }]), null);
   assert.equal(fechaCobroDelGrupo({ id: 9 }, null, []), null);
+});
+
+// Mover y acortar a la vez también es acortar: la retención se muestra por la cantidad de noches, no por el caso
+test('mover la estadía con menos noches muestra la retención por acortar', () => {
+  // Arrange.
+  const vista = cotizacionCompleta({
+    tipo: 'correr', diferencia: '-140000.00', retencion: '35000.00', saldo_nuevo: '175000.00',
+    nuevo: { ingreso: '2027-01-20', egreso: '2027-01-23', noches: 3, importe_total: '210000.00', porcentaje_descuento: null, fecha_cobro: '2027-01-15' },
+  });
+  // Act.
+  const explicacion = explicacionCambio(vista, { id: 2, saldo: '280000.00', fecha_cobro: '2027-01-05' });
+  // Assert.
+  assert.equal(explicacion.titulo, 'Movés tu estadía: de 5 a 3 noches');
+  assert.ok(explicacion.cuenta.some(linea => linea.clave === 'retencion' && linea.etiqueta === 'Se retiene por acortar la estadía'));
+  assert.match(explicacion.explicacion, /por acortar la estadía se retienen \$\s?35\.000,00 de tu seña/);
 });

@@ -67,7 +67,7 @@ async function reservarLoft(page, inicio, noches, pagoCompleto = false) {
   return {reservas, id};
 }
 
-// Liberar una noche conserva la seña pagada, aplica la retención y reduce el saldo.
+// Acortar una noche aplica la política sobre la seña entera (30 % de $68.000 = $20.400) y reduce el saldo.
 test('reducir una estadía descuenta del saldo y conserva la retención', async ({page}, info) => {
   // Arrange.
   const inicio = 130 + info.retry * 5;
@@ -75,8 +75,8 @@ test('reducir una estadía descuenta del saldo y conserva la retención', async 
   // Act.
   await reservas.cotizarFechas(id, diasDesdeHoy(inicio), diasDesdeHoy(inicio + 3));
   await expect(reservas.resumenCambio(id)).toContainText('Acortás tu estadía: de 4 a 3 noches');
-  await expect(reservas.lineaCambio(id, 'saldo_nuevo')).toContainText('192.100');
-  await expect(reservas.lineaCambio(id, 'retencion')).toContainText('5.100');
+  await expect(reservas.lineaCambio(id, 'saldo_nuevo')).toContainText('207.400'); // $255.000 + $20.400 − $68.000
+  await expect(reservas.lineaCambio(id, 'retencion')).toContainText('20.400');
   await reservas.confirmarCambioSinPago(id);
   // Assert.
   await expect(reservas.estadoCambio(id)).toContainText('Cambio aplicado');
