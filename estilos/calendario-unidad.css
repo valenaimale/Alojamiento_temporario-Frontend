@@ -527,3 +527,10 @@
     display: table;
   }
 }
+
+/* lo que falta para publicar: el enlace para resolver cada cosa ("Subir fotos") se distingue del texto */
+.aviso-faltantes a {
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}

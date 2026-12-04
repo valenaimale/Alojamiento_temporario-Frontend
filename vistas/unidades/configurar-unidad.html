@@ -1,5 +1,6 @@
 <!doctype html>
-<!-- Página central de una unidad (?id=): su nombre, su estado, qué le falta para publicarse y el acceso a cada sección.
+<!-- Página central de una unidad (?id=): su nombre, su estado, qué le falta para publicarse (con un enlace para
+     resolver cada cosa), el botón para publicarla y el acceso a cada sección. Con ?creada=1 (viene del alta) avisa cómo quedó.
      La ven el propietario y el administrador asignado; al administrador se le ocultan las secciones que son solo del propietario. -->
 <html lang="es">
   <head>
@@ -54,80 +55,62 @@
       <p id="mensaje-error" role="alert"></p>
 
       <article id="unidad" hidden>
-        <h1 id="nombre-unidad"></h1>
-        <p id="ubicacion-unidad"></p>
+        <!-- recién creada desde el alta (?creada=1): un aviso de cómo quedó -->
+        <p id="aviso-creada" class="aviso-creada" role="status" hidden></p>
+
+        <div class="encabezado-unidad">
+          <div>
+            <h1 id="nombre-unidad"></h1>
+            <p id="ubicacion-unidad"></p>
+          </div>
+          <strong id="estado-unidad" class="estado"></strong>
+        </div>
 
         <section aria-labelledby="titulo-estado" class="resumen-publicacion">
-          <h2 id="titulo-estado" class="visualmente-oculto">Publicación</h2>
-          <p><strong id="estado-unidad" class="estado"></strong></p>
+          <h2 id="titulo-estado">Publicación</h2>
           <p id="no-disponible" hidden></p>
-          <p id="precios-hasta" hidden></p>
           <p id="orientacion-unidad"></p>
-          <div class="acciones-unidad">
-            <a
-              class="boton boton-primario"
-              href="temporadas-unidad.html"
-              data-seccion
-              >Abrir calendario</a
-            ><a id="ver-anuncio" class="boton" hidden>Ver anuncio</a>
-          </div>
           <section id="faltantes" aria-labelledby="titulo-faltantes" hidden>
             <h3 id="titulo-faltantes">Para publicarla te falta</h3>
             <ul id="lista-faltantes"></ul>
           </section>
+          <p id="precios-hasta" hidden></p>
+          <div class="acciones-unidad">
+            <button id="publicar-unidad" class="boton boton-primario" type="button" hidden>Publicar alojamiento</button>
+            <a id="abrir-calendario" class="boton" href="temporadas-unidad.html" data-seccion>Abrir calendario</a>
+            <a id="ver-anuncio" class="boton" hidden>Ver anuncio</a>
+          </div>
+          <p id="error-publicar" class="mensaje-error" role="alert"></p>
         </section>
 
         <nav aria-labelledby="titulo-secciones">
           <h2 id="titulo-secciones">Administrá tu alojamiento</h2>
           <ul class="secciones">
             <li>
+              <a href="temporadas-unidad.html" data-seccion>Calendario y precios <span aria-hidden="true">↗</span></a>
+              <p>Precios por noche y por temporada, mínimos de noches, reservas y fechas bloqueadas.</p>
+              <p class="estado-seccion" id="estado-precios"></p>
+            </li>
+            <li>
+              <a href="datos-unidad.html" data-seccion>Datos y fotos <span aria-hidden="true">↗</span></a>
+              <p>Ubicación, capacidad, horarios, descripción, fotos y depósito de garantía.</p>
+              <p class="estado-seccion" id="estado-fotos"></p>
+            </li>
+            <li data-solo-propietario>
+              <a href="politica-unidad.html" data-seccion>Condiciones <span aria-hidden="true">↗</span></a>
+              <p>El porcentaje de seña y cuánto de la seña se retiene si el huésped cancela.</p>
+            </li>
+            <li data-solo-propietario>
+              <a href="descuentos-unidad.html" data-seccion>Descuentos <span aria-hidden="true">↗</span></a>
+              <p>Descuentos para las estadías largas: por ejemplo, 10 % desde 10 noches.</p>
+            </li>
+            <li>
+              <a href="gestion-unidad.html" data-seccion>Equipo <span aria-hidden="true">↗</span></a>
+              <p>Quién administra la unidad y su comisión, y quién recibe a los huéspedes.</p>
+            </li>
+            <li>
               <a id="abrir-libro" href="../reservas/libro-huespedes.html">Libro de huéspedes <span aria-hidden="true">↗</span></a>
-              <p>Consultá quiénes se alojan, revisá reservas anteriores y descargá sus datos.</p>
-            </li>
-            <li>
-              <a href="datos-unidad.html" data-seccion
-                >Datos y fotos <span aria-hidden="true">↗</span></a
-              >
-              <p>
-                Ubicación, capacidad, características, fotos y el depósito de
-                garantía.
-              </p>
-            </li>
-            <li>
-              <a href="gestion-unidad.html" data-seccion
-                >Equipo <span aria-hidden="true">↗</span></a
-              >
-              <p>
-                Quién gestiona la unidad y su comisión, y quién recibe a los
-                huéspedes.
-              </p>
-            </li>
-            <li>
-              <a href="temporadas-unidad.html" data-seccion
-                >Calendario y precios <span aria-hidden="true">↗</span></a
-              >
-              <p>
-                Precios, mínimos de noches, reservas y fechas bloqueadas, en un
-                solo lugar.
-              </p>
-            </li>
-            <li data-solo-propietario>
-              <a href="politica-unidad.html" data-seccion
-                >Condiciones <span aria-hidden="true">↗</span></a
-              >
-              <p>
-                Cuánto de la seña se retiene si el huésped cancela, y el porcentaje de
-                seña.
-              </p>
-            </li>
-            <li data-solo-propietario>
-              <a href="descuentos-unidad.html" data-seccion
-                >Descuentos <span aria-hidden="true">↗</span></a
-              >
-              <p>
-                Descuentos para las estadías largas: por ejemplo, 10 % desde 10
-                noches.
-              </p>
+              <p>Quiénes se alojan, las reservas anteriores y la descarga de sus datos.</p>
             </li>
           </ul>
         </nav>

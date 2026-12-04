@@ -376,6 +376,10 @@ async function cargarPagina() {
 
   document.getElementById("unidad").hidden = false;
   document.body.hidden = false;
+  // se llegó desde "Subir fotos" (lo que falta para publicar): la página ya está armada, se va a las fotos
+  if (window.location.hash === "#titulo-fotos") {
+    document.getElementById("titulo-fotos").focus();
+  }
 }
 
 cargarPagina();

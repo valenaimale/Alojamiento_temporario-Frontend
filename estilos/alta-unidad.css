@@ -1,8 +1,6 @@
-/* Estilos del alta de una unidad (vistas/unidades/alta-unidad.html). */
-
-main {
-    max-width: 520px;
-}
+/* Estilos del alta de una unidad (vistas/unidades/alta-unidad.html): los pasos numerados, las fotos con miniaturas,
+   el recuadro de lo que falta para publicar y el progreso al crearla. El ancho y los bloques plegables vienen de
+   haylugar.css (.alta-alojamiento, .opcion-formulario, .pie-formulario). */
 
 main > p {
     color: var(--color-text-muted);
@@ -15,33 +13,219 @@ form {
     gap: 1.5rem;
 }
 
-/* style.css no le da estilo al textarea: el mismo aspecto que los input */
-textarea {
-    font-family: inherit;
-    font-size: 1rem;
-    color: var(--color-text);
-    padding: 0.6rem 0.75rem;
-    border: 1px solid var(--color-border);
-    border-radius: var(--radius-sm);
-    background-color: var(--color-surface);
-    width: 100%;
-    resize: vertical;
+/* el número de cada paso, en un círculo al lado del título */
+.numero-paso {
+    display: inline-grid;
+    place-items: center;
+    width: 1.6rem;
+    height: 1.6rem;
+    margin-right: 0.4rem;
+    border-radius: 50%;
+    background: var(--color-primary);
+    color: white;
+    font-size: 0.85rem;
 }
 
-textarea:focus {
-    border-color: var(--color-primary);
+/* un campo con su texto de ayuda pegado abajo */
+.campo-con-ayuda {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
 }
 
-/* el texto de ayuda va pegado al campo que explica (el fieldset deja 1rem entre cada elemento) */
 .ayuda {
-    margin: -0.6rem 0 0;
+    margin: 0;
     font-size: 0.8rem;
     color: var(--color-text-muted);
+}
+
+/* los dos horarios ocupan lo mismo */
+.campos-dos.campos-iguales {
+    grid-template-columns: 1fr 1fr;
+}
+
+/* ---------- lo que falta para publicar ---------- */
+.listo-para-publicar {
+    margin: 24px 0 0;
+    padding: 14px 18px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+    background: var(--color-gray-light);
+}
+.listo-para-publicar h2 {
+    margin: 0 0 6px;
+    font-size: 0.95rem;
+}
+.listo-para-publicar ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 4px;
+    font-size: 0.9rem;
+}
+/* un círculo vacío mientras falta, una tilde verde cuando está */
+.listo-para-publicar li::before {
+    content: "○";
+    display: inline-block;
+    width: 1.3rem;
+    color: var(--color-text-muted);
+}
+.listo-para-publicar li.hecho::before {
+    content: "✓";
+    color: var(--color-primary);
+    font-weight: 700;
+}
+
+/* ---------- fotos ---------- */
+/* el recuadro para elegir o arrastrar fotos: el input real queda adentro, invisible pero usable con teclado */
+.zona-fotos {
+    position: relative;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 28px 16px;
+    border: 2px dashed var(--color-input);
+    border-radius: var(--radius-sm);
+    background: #fafbf9;
+    text-align: center;
+    cursor: pointer;
+}
+.zona-fotos:hover,
+.zona-fotos.arrastrando,
+.zona-fotos:focus-within {
+    border-color: var(--color-primary);
+    background: var(--color-primary-light);
+}
+.zona-fotos-titulo {
+    font-size: 1rem;
+    color: var(--color-primary-dark, var(--color-primary));
+}
+.zona-fotos-detalle {
+    font-weight: 400;
+    color: var(--color-text-muted);
+}
+.zona-fotos input[type="file"] {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+    min-height: 0;
+}
+.zona-fotos:has(input:disabled) {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.aviso-fotos {
+    margin: 0;
+    font-size: 0.85rem;
+}
+
+/* las miniaturas de las fotos elegidas, en grilla */
+.vista-fotos {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.vista-fotos:empty {
+    display: none;
+}
+.vista-fotos li {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.vista-fotos img {
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--color-border);
+}
+.marca-principal {
+    position: absolute;
+    top: 6px;
+    left: 6px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--color-primary);
+    color: white;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+.acciones-foto {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+.boton-chico {
+    min-height: 32px;
+    padding: 4px 10px;
+    font-size: 0.8rem;
+}
+
+/* ---------- publicar y crear ---------- */
+.opcion-publicar {
+    align-items: flex-start !important;
+    gap: 10px;
+}
+.opcion-publicar small {
+    display: block;
+    color: var(--color-text-muted);
+    font-size: 0.8rem;
 }
 
 button:disabled {
     opacity: 0.6;
     cursor: wait;
+}
+
+/* ---------- el progreso al crear ---------- */
+.progreso-alta {
+    margin: 8px 0 24px;
+    padding: 18px 20px;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
+}
+.progreso-alta h2 {
+    margin: 0 0 10px;
+    font-size: 1.05rem;
+}
+.progreso-alta ol {
+    margin: 0 0 10px;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 6px;
+}
+/* cada paso con su ícono: pendiente, en curso, listo, a medias, error o salteado */
+.progreso-alta ol li::before {
+    content: "○";
+    display: inline-block;
+    width: 1.4rem;
+    color: var(--color-text-muted);
+}
+.progreso-alta ol li[data-estado="en-curso"]::before { content: "…"; color: var(--color-primary); }
+.progreso-alta ol li[data-estado="ok"]::before { content: "✓"; color: var(--color-primary); font-weight: 700; }
+.progreso-alta ol li[data-estado="aviso"]::before { content: "!"; color: #a16207; font-weight: 700; }
+.progreso-alta ol li[data-estado="error"]::before { content: "✕"; color: var(--color-danger); font-weight: 700; }
+.progreso-alta ol li[data-estado="salteado"] { color: var(--color-text-muted); }
+.progreso-alta ol li[data-estado="salteado"]::before { content: "–"; }
+.detalle-paso {
+    color: var(--color-text-muted);
+    font-size: 0.85rem;
+}
+.avisos-alta {
+    margin: 0 0 12px;
+    padding-left: 1.2rem;
+}
+.avisos-alta:empty {
+    display: none;
 }
 
 #mensaje-error {
@@ -52,4 +236,10 @@ button:disabled {
 #mensaje-error:empty,
 #mensaje-progreso:empty {
     display: none;
+}
+
+@media (max-width: 600px) {
+    .campos-dos.campos-iguales {
+        grid-template-columns: 1fr;
+    }
 }

@@ -110,8 +110,9 @@
     mostrarFaltantes(u.estado_publicacion === "publicada" ? [] : u.faltantes);
   }
   function mostrarFaltantes(items = []) {
+    // cada cosa con su enlace para resolverla (unidades-comun.js); el precio se carga acá mismo
     $("lista-faltantes").replaceChildren(
-      ...items.map((item) => el("li", item)),
+      ...itemsDeFaltantes(items, estado.id, "calendario"),
     );
     $("lista-faltantes").hidden = items.length === 0;
   }
