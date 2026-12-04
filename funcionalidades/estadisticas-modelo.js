@@ -1,17 +1,18 @@
-// Cómo se lee en pantalla lo que calcula el back (GET /unidades/estadisticas, RF-12). Las cuentas ya vienen hechas
+// Cómo se lee en pantalla lo que calcula el back (GET /unidades/estadisticas, RF-12), para unas fechas o una temporada. Las cuentas ya vienen hechas
 // de allá: acá solo se decide qué estado muestra la pantalla, cómo se escribe cada número y cómo se comparan dos
-// unidades. Lo usan vistas/unidades/estadisticas-unidad.html y los tests de Node.
+// unidades, y el período que se mide (las fechas, sus atajos y que estén bien elegidas).
+// Lo usan vistas/unidades/estadisticas-unidad.html y los tests de Node.
 const EstadisticasModelo = (() => {
-  // Los dos estados vacíos NO son el mismo caso y la pantalla no dice lo mismo en cada uno:
-  const SIN_TEMPORADAS = "sin_temporadas"; // la unidad no tiene ninguna temporada cargada: no hay nada que medir
-  const SIN_DATOS = "sin_datos"; // la temporada existe, pero todavía no tuvo ni una reserva
+  const SIN_DATOS = "sin_datos"; // en el período no hubo ni una reserva ni una cancelación
   const CON_DATOS = "con_datos";
 
-  // El texto del estado vacío lo pide así, exacto, el documento de la entrega
+  // El texto del estado vacío de una temporada lo pide así, exacto, el documento de la entrega
   const TEXTO_SIN_DATOS = "Todavía no hay datos de esta temporada";
+  const TEXTO_SIN_DATOS_FECHAS = "Todavía no hay datos en estas fechas";
   const DETALLE_SIN_DATOS = "En cuanto haya reservas en estas fechas vas a ver acá cómo le fue a tu alojamiento.";
-  const TEXTO_SIN_TEMPORADAS = "Todavía no cargaste ninguna temporada";
-  const DETALLE_SIN_TEMPORADAS = "Las estadísticas se miden por temporada. Creá una desde el calendario de la unidad.";
+
+  // El período más largo que acepta el back de una vez: dos años
+  const MAXIMO_NOCHES = 731;
 
   // Los tramos de cancelación, en el orden en que se muestran. Son los mismos que definen cuánto se le devuelve al
   // huésped, medidos contra la fecha en que se le cobraba el saldo. Las cancelaciones del propietario o de la
@@ -25,8 +26,12 @@ const EstadisticasModelo = (() => {
 
   // Qué estado muestra la pantalla con lo que respondió el back
   function estado(datos) {
-    if (!datos || !datos.temporada) return SIN_TEMPORADAS;
-    return datos.estadisticas && datos.estadisticas.hay_datos ? CON_DATOS : SIN_DATOS;
+    return datos && datos.estadisticas && datos.estadisticas.hay_datos ? CON_DATOS : SIN_DATOS;
+  }
+
+  // El título del estado vacío: el texto exacto del documento si el período es una temporada, y si no, el de fechas
+  function textoSinDatos(datos) {
+    return datos && datos.temporada ? TEXTO_SIN_DATOS : TEXTO_SIN_DATOS_FECHAS;
   }
 
   // Los cinco números de la pantalla. `valor` saca el número comparable, `texto` lo escribe y `detalle` explica de
@@ -38,7 +43,7 @@ const EstadisticasModelo = (() => {
       masEsMejor: true,
       valor: (e) => Number(e.ocupacion),
       texto: textoPorcentaje,
-      detalle: (e) => `${e.noches_ocupadas} de ${e.noches_disponibles} ${e.noches_disponibles === 1 ? "noche" : "noches"}`,
+      detalle: detalleOcupacion,
     },
     {
       clave: "tarifa_promedio",
@@ -54,7 +59,7 @@ const EstadisticasModelo = (() => {
       masEsMejor: true,
       valor: (e) => Number(e.estadia_promedio),
       texto: textoNoches,
-      detalle: (e) => `${e.reservas} ${e.reservas === 1 ? "reserva" : "reservas"} en la temporada`,
+      detalle: (e) => `${e.reservas} ${e.reservas === 1 ? "reserva" : "reservas"} en el período`,
     },
     {
       clave: "huespedes_recurrentes",
@@ -74,7 +79,18 @@ const EstadisticasModelo = (() => {
     },
   ];
 
-  // Las tarjetas de la temporada: [{clave, etiqueta, valor, detalle}], listas para dibujar
+  // De dónde sale la ocupación: las noches que ya pasaron y, si el período sigue, cuántas de las que vienen ya están
+  // reservadas (no entran en el porcentaje: todavía pueden cancelarse)
+  function detalleOcupacion(e) {
+    const pasadas = `${e.noches_ocupadas} de ${e.noches_disponibles} ${e.noches_disponibles === 1 ? "noche" : "noches"}`;
+    const porVenir = Number(e.noches_por_venir ?? 0);
+    if (porVenir === 0) return pasadas;
+    const reservadas = Number(e.noches_reservadas_por_venir ?? 0);
+    const futuras = `${reservadas} de ${porVenir} ${porVenir === 1 ? "noche que viene ya está reservada" : "noches que vienen ya reservadas"}`;
+    return Number(e.noches_disponibles) === 0 ? futuras : `${pasadas} hasta anoche · ${futuras}`;
+  }
+
+  // Las tarjetas del período: [{clave, etiqueta, valor, detalle}], listas para dibujar
   function tarjetas(estadisticas) {
     return METRICAS.map((metrica) => ({
       clave: metrica.clave,
@@ -97,8 +113,8 @@ const EstadisticasModelo = (() => {
   }
 
   // Las dos unidades lado a lado, una fila por número: [{clave, etiqueta, a, b, mejor}].
-  // `mejor` es "a", "b" o "iguales", y queda en null si alguna de las dos temporadas no tuvo movimiento:
-  // ganarle a una temporada sin una sola reserva no significa nada.
+  // `mejor` es "a", "b" o "iguales", y queda en null si alguna de las dos no tuvo movimiento en el período:
+  // ganarle a una unidad sin una sola reserva no significa nada.
   function comparar(unaA, unaB) {
     const comparables = Boolean(unaA && unaA.hay_datos && unaB && unaB.hay_datos);
     return METRICAS.map((metrica) => {
@@ -140,16 +156,78 @@ const EstadisticasModelo = (() => {
     return texto.slice(0, 10).split("-").reverse().join("/");
   }
 
+  // El período como se lee arriba de los paneles: "Del 01/12/2026 al 01/03/2027", y la temporada si es una
+  function textoPeriodo(periodo, temporada = null) {
+    const fechas = `Del ${fecha(periodo.desde)} al ${fecha(periodo.hasta)}`;
+    return temporada ? `${fechas} · Temporada ${temporada.nombre}` : fechas;
+  }
+
+  // "AAAA-MM-DD" + N días. Se cuenta en UTC, así no hay corrimientos por zona horaria ni por cambio de horario.
+  function sumarDias(texto, dias) {
+    const dia = new Date(`${texto}T12:00:00Z`);
+    dia.setUTCDate(dia.getUTCDate() + dias);
+    return dia.toISOString().slice(0, 10);
+  }
+
+  // El último día del mes de "AAAA-MM-DD" (mes 1 a 12)
+  function finDeMes(anio, mes) {
+    return new Date(Date.UTC(anio, mes, 0)).toISOString().slice(0, 10);
+  }
+
+  // Los atajos para completar las fechas: períodos comunes y las temporadas de la unidad.
+  // [{valor, texto, desde, hasta}]; `hoy` es "AAAA-MM-DD". Las fechas son noches: "hasta" es la última, incluida.
+  function atajos(hoy, temporadas = []) {
+    const [anio, mes] = hoy.split("-").map(Number);
+    const mesAnterior = mes === 1 ? [anio - 1, 12] : [anio, mes - 1];
+    const comunes = [
+      { valor: "ultimos-30", texto: "Últimos 30 días", desde: sumarDias(hoy, -30), hasta: sumarDias(hoy, -1) },
+      { valor: "este-mes", texto: "Este mes", desde: `${hoy.slice(0, 7)}-01`, hasta: finDeMes(anio, mes) },
+      {
+        valor: "mes-pasado",
+        texto: "El mes pasado",
+        desde: `${mesAnterior[0]}-${String(mesAnterior[1]).padStart(2, "0")}-01`,
+        hasta: finDeMes(...mesAnterior),
+      },
+      { valor: "proximos-90", texto: "Próximos 90 días", desde: hoy, hasta: sumarDias(hoy, 89) },
+      { valor: "este-anio", texto: "Este año", desde: `${anio}-01-01`, hasta: `${anio}-12-31` },
+      { valor: "anio-pasado", texto: "El año pasado", desde: `${anio - 1}-01-01`, hasta: `${anio - 1}-12-31` },
+    ];
+    const deTemporadas = temporadas.map((temporada) => ({
+      valor: `temporada-${temporada.id}`,
+      texto: textoTemporada(temporada),
+      desde: temporada.fecha_inicio.slice(0, 10),
+      hasta: temporada.fecha_fin.slice(0, 10),
+    }));
+    return [...comunes, ...deTemporadas];
+  }
+
+  // Qué tiene de malo el período elegido, o null si está bien (las mismas reglas que el back)
+  function errorDelPeriodo(desde, hasta) {
+    // una fecha real: "2026-02-30" no lo es aunque Date la corra al 2 de marzo
+    const esFecha = (texto) => {
+      const dia = new Date(`${texto}T12:00:00Z`);
+      return /^\d{4}-\d{2}-\d{2}$/.test(texto ?? "") && !Number.isNaN(dia.getTime()) && dia.toISOString().slice(0, 10) === texto;
+    };
+    if (!esFecha(desde) || !esFecha(hasta)) return "Elegí las fechas desde y hasta";
+    if (hasta < desde) return "La fecha hasta no puede ser anterior a la fecha desde";
+    const noches = Math.round((Date.parse(`${hasta}T12:00:00Z`) - Date.parse(`${desde}T12:00:00Z`)) / 86400000) + 1;
+    if (noches > MAXIMO_NOCHES) return "El período puede ser de hasta dos años";
+    return null;
+  }
+
   return {
-    SIN_TEMPORADAS,
     SIN_DATOS,
     CON_DATOS,
     TEXTO_SIN_DATOS,
+    TEXTO_SIN_DATOS_FECHAS,
     DETALLE_SIN_DATOS,
-    TEXTO_SIN_TEMPORADAS,
-    DETALLE_SIN_TEMPORADAS,
     TRAMOS,
     estado,
+    textoSinDatos,
+    textoPeriodo,
+    sumarDias,
+    atajos,
+    errorDelPeriodo,
     tarjetas,
     cancelaciones,
     totalCancelaciones,
