@@ -1,8 +1,9 @@
 // Mapas públicos de HayLugar (US2.12 y US3.4), con Leaflet y OpenStreetMap. Las teselas se solicitan al abrir el mapa.
 
-// Crea el mapa en el <div id="mapa"> de la página, centrado en la Argentina
-function crearMapa() {
-  const mapa = L.map("mapa", { scrollWheelZoom: false }).setView([-38.4, -63.6], 4);
+// Crea el mapa en el <div id="mapa"> de la página, centrado en la Argentina. Sin zoom con la rueda del mouse,
+// salvo que se pida (opciones de Leaflet): en una página que se scrollea, la rueda tiene que bajar la página.
+function crearMapa(opciones = {}) {
+  const mapa = L.map("mapa", { scrollWheelZoom: false, ...opciones }).setView([-38.4, -63.6], 4);
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     maxZoom: 19,
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
@@ -50,14 +51,6 @@ function prepararMapaPropietario(form, datos = {}) {
   });
 }
 
-// Filtra solo unidades ubicadas. Una distancia desconocida queda después de las informadas.
-function unidadesEnMapa(unidades, barrio, orden) {
-  const visibles = unidades.filter(u => u.ubicacion && (!barrio || u.ubicacion.barrio === barrio));
-  if (orden) visibles.sort((a, b) =>
-    (a.ubicacion[orden] ?? Infinity) - (b.ubicacion[orden] ?? Infinity));
-  return visibles;
-}
-
 // "a 750 m" o "a 1,2 km": la distancia de una unidad al punto de la búsqueda por cercanía
 function textoDistancia(metros) {
   if (metros < 1000) return `a ${Math.round(metros)} m`;
@@ -81,93 +74,169 @@ function zonaDeLaBusqueda(parametros) {
   };
 }
 
-// El mapa del listado se crea una sola vez y se reusa en cada búsqueda: Leaflet no deja crear dos en el mismo lugar
+// Si el listado lleva mapa: cuando se buscó en una localidad o cerca de un punto. Sin ubicación no hay mapa
+// (como en Airbnb): se ofrece "Cerca de mí" y el mapa aparece recién si el huésped lo usa.
+function listadoConMapa(parametros) {
+  return Boolean(parametros.get("localidad_id")) || zonaDeLaBusqueda(parametros) !== null;
+}
+
+// Pide la ubicación al navegador y, si la da, llama a alUbicar({latitud, longitud, radio_km: 5}).
+// Si no puede (sin permiso, sin GPS), escribe en estado qué pasó.
+function buscarCercaDeMi(estado, alUbicar) {
+  if (!navigator.geolocation) {
+    estado.textContent = "Este navegador no puede darnos tu ubicación.";
+    return;
+  }
+  estado.textContent = "Buscando tu ubicación…";
+  navigator.geolocation.getCurrentPosition(
+    ({ coords }) => alUbicar({ latitud: coords.latitude, longitud: coords.longitude, radio_km: 5 }),
+    () => { estado.textContent = "No pudimos usar tu ubicación. Revisá que el navegador tenga permiso y volvé a intentar."; },
+    { timeout: 10000 },
+  );
+}
+
+// El mapa del listado se crea una sola vez y se reusa en cada búsqueda (Leaflet no deja crear dos en el mismo lugar).
+// movidoPorCodigo distingue cuando lo mueve la página (al acomodarlo a los resultados) de cuando lo mueve el huésped.
 let mapaResultados = null;
 
-// Arma el mapa del listado (US3.4): los alojamientos con ubicación, el filtro por barrio, el orden por distancia a la
-// playa o al centro, y la búsqueda por cercanía ("Buscar en esta zona" y "Cerca de mí"). alCambiarZona(zona | null)
-// vuelve a buscar con esa zona, o sin zona. Con una zona elegida, el panel se muestra aunque no haya resultados.
-function prepararMapaResultados(unidades, parametros, alCambiarZona) {
+// Un control de Leaflet con un botón (arriba a la derecha): pantalla completa y salir de ella
+function controlPantallaCompleta(panel) {
+  const Control = L.Control.extend({
+    // Arma el botón; Leaflet lo ubica en la esquina y evita que el clic mueva el mapa
+    onAdd() {
+      const boton = L.DomUtil.create("button", "control-pantalla-completa");
+      boton.type = "button";
+      const actualizar = () => {
+        const completa = panel.classList.contains("pantalla-completa");
+        boton.textContent = completa ? "✕" : "⛶";
+        boton.setAttribute("aria-label", completa ? "Salir de pantalla completa" : "Ver el mapa en pantalla completa");
+        boton.title = boton.getAttribute("aria-label");
+      };
+      L.DomEvent.disableClickPropagation(boton);
+      boton.addEventListener("click", () => {
+        panel.classList.toggle("pantalla-completa");
+        document.body.classList.toggle("mapa-a-pantalla-completa", panel.classList.contains("pantalla-completa"));
+        actualizar();
+        moverMapa(mapa => mapa.invalidateSize()); // cambió el tamaño: Leaflet lo vuelve a medir
+      });
+      document.addEventListener("keydown", evento => {
+        if (evento.key === "Escape" && panel.classList.contains("pantalla-completa")) boton.click();
+      });
+      actualizar();
+      return boton;
+    },
+  });
+  return new Control({ position: "topright" });
+}
+
+// Crea el mapa del listado la primera vez: zoom con la rueda del mouse, pantalla completa, y el botón
+// "Buscar en esta zona" que aparece cuando el huésped mueve o acerca el mapa
+function crearMapaResultados(panel) {
+  const mapa = crearMapa({ scrollWheelZoom: true });
+  mapaResultados = { mapa, puntos: L.featureGroup().addTo(mapa), zona: L.layerGroup().addTo(mapa), pines: new Map(), movidoPorCodigo: false };
+  controlPantallaCompleta(panel).addTo(mapa);
+  mapa.on("moveend", () => {
+    if (!mapaResultados.movidoPorCodigo) document.getElementById("buscar-zona").hidden = false;
+  });
+}
+
+// Mueve el mapa desde el código (sin animación, así moveend llega enseguida) sin que cuente como un movimiento del huésped
+function moverMapa(mover) {
+  mapaResultados.movidoPorCodigo = true;
+  mover(mapaResultados.mapa);
+  mapaResultados.movidoPorCodigo = false;
+}
+
+// Un pin con el precio, como en Airbnb. El texto se arma con textContent: el nombre nunca se interpreta como HTML.
+function pinDePrecio(unidad) {
+  const etiqueta = document.createElement("span");
+  etiqueta.textContent = formatearPrecio(unidad.precio_total).replace(/,00$/, ""); // "$ 240.000": sin centavos, que en el pin sobran
+  etiqueta.setAttribute("aria-label", `${unidad.nombre}: ${etiqueta.textContent}`);
+  etiqueta.setAttribute("data-testid", "pin-precio");
+  return L.divIcon({ className: "pin-precio", html: etiqueta, iconSize: [0, 0] });
+}
+
+// La tarjetita que se abre al tocar un pin: foto, nombre (enlace al detalle) y precio
+function tarjetaDelPin(unidad, parametros) {
+  const tarjeta = document.createElement("div");
+  tarjeta.className = "tarjeta-pin";
+  if (unidad.foto_principal) {
+    const foto = document.createElement("img");
+    foto.src = fotoConAncho(unidad.foto_principal, 320);
+    foto.alt = `Foto de ${unidad.nombre}`;
+    tarjeta.append(foto);
+  }
+  const enlace = document.createElement("a");
+  enlace.href = rutaDetalle(unidad, parametros);
+  enlace.textContent = unidad.nombre;
+  const precio = document.createElement("p");
+  precio.textContent = `${formatearPrecio(unidad.precio_total)} · ${unidad.noches} ${unidad.noches === 1 ? "noche" : "noches"}`;
+  tarjeta.append(enlace, precio);
+  return tarjeta;
+}
+
+// Resalta (o deja de resaltar) el pin de una unidad: se usa al pasar el mouse por su tarjeta en la lista
+function resaltarEnMapa(unidadId, resaltar) {
+  const pin = mapaResultados?.pines.get(unidadId);
+  if (!pin) return;
+  pin.getElement()?.classList.toggle("activo", resaltar);
+  if (resaltar) pin.setZIndexOffset(1000); else pin.setZIndexOffset(0);
+}
+
+// Arma el mapa del listado (US3.4): fijo a la derecha, con un pin de precio por alojamiento ubicado. Arranca en los
+// resultados, o en el centro de la localidad, o en la zona buscada (con su círculo). Si el huésped lo mueve, aparece
+// "Buscar en esta zona". alCambiarZona(zona | null) vuelve a buscar con esa zona, o sin zona.
+// Sin localidad ni zona no hay mapa: se ofrece "Cerca de mí".
+function prepararMapaResultados(unidades, parametros, centro, alCambiarZona) {
   const panel = document.getElementById("vista-mapa");
-  const barrios = document.getElementById("mapa-barrio");
-  const orden = document.getElementById("mapa-orden");
-  const lista = document.getElementById("mapa-unidades");
+  const aviso = document.getElementById("aviso-cerca");
   const estado = document.getElementById("estado-zona");
   const zona = zonaDeLaBusqueda(parametros);
-  panel.hidden = !zona && !unidades.some(u => u.ubicacion);
-  if (panel.hidden) return;
-  if (zona) panel.open = true;
-  document.getElementById("quitar-zona").hidden = !zona;
+  const conMapa = listadoConMapa(parametros);
+  panel.hidden = !conMapa;
+  aviso.hidden = conMapa;
+  document.getElementById("zona-resultados").classList.toggle("con-mapa", conMapa);
+  document.getElementById("cerca-de-mi").onclick = () => buscarCercaDeMi(document.getElementById("estado-ubicacion"), alCambiarZona);
   estado.textContent = zona
     ? `Alojamientos a menos de ${textoDistancia(zona.radio_km * 1000).slice(2)} del punto marcado en el mapa.`
-    : "Mové o acercá el mapa y tocá «Buscar en esta zona», o buscá cerca de donde estás.";
-  const nombres = unidades.map(u => u.ubicacion?.barrio).filter(Boolean);
-  barrios.replaceChildren(new Option("Todos los barrios", ""));
-  for (const nombre of [...new Set(nombres)].sort()) barrios.add(new Option(nombre, nombre));
+    : "";
+  if (!conMapa) return;
 
+  if (!mapaResultados) crearMapaResultados(panel);
+  const { mapa, puntos } = mapaResultados;
+  moverMapa(mapa => mapa.invalidateSize()); // el panel pudo haber estado oculto: Leaflet tiene que volver a medirlo
+  document.getElementById("buscar-zona").hidden = true;
+  document.getElementById("quitar-zona").hidden = !zona;
   document.getElementById("buscar-zona").onclick = () => {
-    const mapa = mapaResultados.mapa;
-    const centro = mapa.getCenter();
-    alCambiarZona({ latitud: centro.lat, longitud: centro.wrap().lng, radio_km: radioVisibleKm(centro, mapa.getBounds().getNorthEast()) });
+    const centroVisible = mapa.getCenter();
+    alCambiarZona({ latitud: centroVisible.lat, longitud: centroVisible.wrap().lng, radio_km: radioVisibleKm(centroVisible, mapa.getBounds().getNorthEast()) });
   };
-  document.getElementById("cerca-de-mi").onclick = () => {
-    if (!navigator.geolocation) {
-      estado.textContent = "Este navegador no puede darnos tu ubicación. Mové el mapa y tocá «Buscar en esta zona».";
-      return;
-    }
-    estado.textContent = "Buscando tu ubicación…";
-    navigator.geolocation.getCurrentPosition(
-      ({ coords }) => alCambiarZona({ latitud: coords.latitude, longitud: coords.longitude, radio_km: 5 }),
-      () => { estado.textContent = "No pudimos usar tu ubicación (¿le diste permiso al navegador?). Mové el mapa y tocá «Buscar en esta zona»."; },
-      { timeout: 10000 },
-    );
-  };
+  document.getElementById("cerca-de-mi-mapa").onclick = () => buscarCercaDeMi(estado, alCambiarZona);
   document.getElementById("quitar-zona").onclick = () => alCambiarZona(null);
 
-  // Dibuja los marcadores, la zona y la lista de las unidades que pasan el filtro (cuando el panel está abierto)
-  function dibujar() {
-    if (!panel.open) return;
-    if (!mapaResultados) {
-      const mapa = crearMapa();
-      mapaResultados = { mapa, puntos: L.featureGroup().addTo(mapa), zona: L.layerGroup().addTo(mapa) };
-    }
-    const { mapa, puntos } = mapaResultados;
-    mapa.invalidateSize();
-    puntos.clearLayers();
-    mapaResultados.zona.clearLayers();
-    lista.replaceChildren();
-    for (const unidad of unidadesEnMapa(unidades, barrios.value, orden.value)) {
-      const ubicacion = unidad.ubicacion;
-      const enlace = document.createElement("a");
-      enlace.href = rutaDetalle(unidad, parametros);
-      enlace.textContent = unidad.nombre + " · " + formatearPrecio(unidad.precio_total);
-      const item = document.createElement("li");
-      item.append(enlace);
-      if (orden.value) {
-        const metros = ubicacion[orden.value];
-        item.append(metros == null ? " · Distancia sin informar" : " · " + metros + " m");
-      } else if (unidad.distancia_metros != null) {
-        item.append(" · " + textoDistancia(unidad.distancia_metros));
-      }
-      lista.append(item);
-      const precio = document.createElement("span");
-      precio.textContent = formatearPrecio(unidad.precio_total);
-      L.marker([ubicacion.latitud, ubicacion.longitud], { alt: enlace.textContent })
-        .addTo(puntos).bindTooltip(precio, { permanent: true, direction: "top" })
-        .bindPopup(enlace.cloneNode(true));
-    }
+  puntos.clearLayers();
+  mapaResultados.zona.clearLayers();
+  mapaResultados.pines.clear();
+  for (const unidad of unidades.filter(u => u.ubicacion)) {
+    const pin = L.marker([unidad.ubicacion.latitud, unidad.ubicacion.longitud], { icon: pinDePrecio(unidad) })
+      .addTo(puntos)
+      .bindPopup(tarjetaDelPin(unidad, parametros), { closeButton: false, minWidth: 200 });
+    mapaResultados.pines.set(unidad.id, pin);
+  }
+
+  moverMapa(mapa => {
     if (zona) {
       // la zona buscada: el círculo y su centro; el mapa se acomoda a la zona, haya o no resultados
-      const circulo = L.circle([zona.latitud, zona.longitud], { radius: zona.radio_km * 1000, weight: 2, fillOpacity: 0.08 })
+      const circulo = L.circle([zona.latitud, zona.longitud], { radius: zona.radio_km * 1000, weight: 2, fillOpacity: 0.06 })
         .addTo(mapaResultados.zona);
       L.circleMarker([zona.latitud, zona.longitud], { radius: 5 }).addTo(mapaResultados.zona);
-      mapa.fitBounds(circulo.getBounds(), { padding: [24, 24] });
+      mapa.fitBounds(circulo.getBounds(), { padding: [24, 24], animate: false });
     } else if (puntos.getLayers().length) {
-      mapa.fitBounds(puntos.getBounds(), { padding: [36, 48], maxZoom: 15 });
+      mapa.fitBounds(puntos.getBounds(), { padding: [48, 48], maxZoom: 15, animate: false });
+    } else if (centro) {
+      mapa.setView([Number(centro.latitud), Number(centro.longitud)], 13, { animate: false });
     }
-  }
-  panel.ontoggle = barrios.onchange = orden.onchange = dibujar;
-  dibujar();
+  });
 }
 
 // El barrio y las distancias que cargó el propietario, en una línea: "Barrio Bosque · a 400 m de la playa · a 1.200 m del centro"
@@ -194,4 +263,4 @@ function prepararMapaDetalle(ubicacion, nombre) {
   L.marker(punto, { alt: `Ubicación aproximada de ${nombre}` }).addTo(mapa);
 }
 
-if (typeof module !== "undefined") module.exports = { unidadesEnMapa, textoCercania, textoDistancia };
+if (typeof module !== "undefined") module.exports = { textoCercania, textoDistancia, listadoConMapa };

@@ -59,6 +59,9 @@ function crearTarjeta(unidad, parametros) {
   );
 
   tarjeta.append(titulo, lugar, precio);
+  // al pasar el mouse por la tarjeta, se resalta su precio en el mapa (mapa.js)
+  tarjeta.addEventListener("mouseenter", () => resaltarEnMapa(unidad.id, true));
+  tarjeta.addEventListener("mouseleave", () => resaltarEnMapa(unidad.id, false));
   if (DescuentosModelo.tieneDescuento(unidad)) {
     const etiqueta = document.createElement("p");
     etiqueta.className = "ayuda";
@@ -150,6 +153,7 @@ async function buscar() {
     resumen.textContent = "";
   };
   document.getElementById("vista-mapa").hidden = true;
+  document.getElementById("aviso-cerca").hidden = true;
   document.getElementById("controles-resultados").hidden = true;
   vacio.hidden = true;
   lista.replaceChildren();
@@ -160,13 +164,14 @@ async function buscar() {
     );
     return;
   }
+  const zona = zonaDeLaBusqueda(parametros); // mapa.js: la búsqueda por cercanía, si se eligió una zona
   const busqueda = new URLSearchParams({
-    localidad_id: parametros.get("localidad_id") ?? "",
+    // con una zona manda el mapa, no el destino (como en Airbnb); al quitar la zona se vuelve a buscar en el destino
+    localidad_id: zona ? "" : (parametros.get("localidad_id") ?? ""),
     ingreso: parametros.get("ingreso"),
     egreso: parametros.get("egreso"),
     personas: parametros.get("personas") ?? "",
   });
-  const zona = zonaDeLaBusqueda(parametros); // mapa.js: la búsqueda por cercanía, si se eligió una zona
   if (zona) {
     busqueda.set("cerca_lat", zona.latitud);
     busqueda.set("cerca_lng", zona.longitud);
@@ -191,12 +196,13 @@ async function buscar() {
       cantidad === 0
         ? "Busquemos otras fechas"
         : `${cantidad} ${cantidad === 1 ? "alojamiento disponible" : "alojamientos disponibles"}`;
-    prepararMapaResultados(resultado.unidades, parametros, cambiarZona); // con zona, el mapa se ve aunque no haya resultados
+    // el mapa (con destino o zona) o la oferta de "Cerca de mí" (sin destino); con mapa, se ve aunque no haya resultados
+    prepararMapaResultados(resultado.unidades, parametros, resultado.centro, cambiarZona);
     if (!cantidad) {
       mostrarVacio(
         zona ? "No hay lugar en esa zona" : "No encontramos lugar para esa búsqueda",
         zona
-          ? "Alejá el mapa y volvé a tocar «Buscar en esta zona», o quitá la zona."
+          ? "Alejá el mapa y tocá «Buscar en esta zona», o quitá la zona."
           : "Probá otras fechas, menos huéspedes o un destino distinto.",
       );
       return;

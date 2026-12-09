@@ -13,6 +13,8 @@ class PaginaListado {
     this.titulo = page.getByRole('heading', { level: 1 });
     this.botonReintentar = page.getByRole('button', { name: 'Reintentar' });
     this.estadoZona = page.getByTestId('estado-zona');   // qué zona se está buscando en el mapa
+    this.mapa = page.getByTestId('mapa-listado');   // el mapa fijo a la derecha (solo con destino o zona)
+    this.pines = page.getByTestId('pin-precio');   // un pin con el precio por alojamiento ubicado
   }
 
   // Si la búsqueda terminó bien, con o sin resultados (un error del back deja el título "Alojamientos")
@@ -29,25 +31,30 @@ class PaginaListado {
   }
 
   // Abre los resultados de una búsqueda directamente por la URL, como si viniera del buscador
-  async abrir({ ingreso, egreso, personas = 2 }) {
-    const busqueda = new URLSearchParams({ ingreso, egreso, personas: String(personas), localidad_id: '' });
+  async abrir({ ingreso, egreso, personas = 2, localidadId = '' }) {
+    const busqueda = new URLSearchParams({ ingreso, egreso, personas: String(personas), localidad_id: String(localidadId) });
     await this.page.goto(`/vistas/alojamientos/listado.html?${busqueda}`);
   }
 
-  // Abre el mapa público y elige uno de los barrios de los resultados disponibles.
-  async filtrarMapaPorBarrio(barrio) {
-    await this.abrirMapa();
-    await this.page.getByLabel('Barrio', {exact: true}).selectOption(barrio);
+  // Busca cerca de la ubicación del navegador (el test la fija antes con setGeolocation), desde el aviso sin destino
+  async buscarCercaDeMi() {
+    await this.page.getByRole('button', { name: 'Ver cerca de mí' }).click();
   }
 
-  // Abre el panel del mapa del listado
-  async abrirMapa() {
-    await this.page.getByText('Buscar en el mapa', {exact: true}).click();
+  // Acerca el mapa con la rueda del mouse (como un huésped): después aparece "Buscar en esta zona"
+  async acercarMapaConLaRueda() {
+    await this.mapa.hover();
+    await this.page.mouse.wheel(0, -300);
   }
 
   // Busca solo en lo que se ve del mapa (búsqueda por cercanía)
   async buscarEnEstaZona() {
     await this.page.getByRole('button', { name: 'Buscar en esta zona' }).click();
+  }
+
+  // Pasa el mapa a pantalla completa (o sale de ella)
+  async pantallaCompleta() {
+    await this.page.getByRole('button', { name: /pantalla completa/ }).click();
   }
 
   // Saca la zona y vuelve a la búsqueda sin cercanía

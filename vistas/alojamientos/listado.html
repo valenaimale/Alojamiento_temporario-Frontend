@@ -163,47 +163,48 @@
         </form>
       </details>
 
-      <section aria-labelledby="titulo-resultados">
-        <div class="orden-resultados" id="controles-resultados" hidden>
-          <label for="orden-resultados">Ordenar alojamientos</label>
-          <select id="orden-resultados">
-            <option value="precio-asc">Menor precio total</option>
-            <option value="precio-desc">Mayor precio total</option>
-            <option value="capacidad">Mayor capacidad</option>
-            <option value="distancia" hidden>Más cerca</option>
-          </select>
-        </div>
-        <p id="resumen-busqueda" role="status" data-testid="resumen-busqueda"></p>
-        <details id="vista-mapa" hidden>
-          <summary>Buscar en el mapa</summary>
-          <p id="estado-zona" role="status" data-testid="estado-zona"></p>
-          <div class="acciones-mapa">
-            <button type="button" class="boton boton-primario" id="buscar-zona">Buscar en esta zona</button>
-            <button type="button" class="boton boton-outline" id="cerca-de-mi">Cerca de mí</button>
-            <button type="button" class="boton boton-texto" id="quitar-zona" hidden>Quitar zona</button>
+      <section aria-labelledby="titulo-resultados" id="zona-resultados">
+        <div class="columna-resultados">
+          <div class="orden-resultados" id="controles-resultados" hidden>
+            <label for="orden-resultados">Ordenar alojamientos</label>
+            <select id="orden-resultados">
+              <option value="precio-asc">Menor precio total</option>
+              <option value="precio-desc">Mayor precio total</option>
+              <option value="capacidad">Mayor capacidad</option>
+              <option value="distancia" hidden>Más cerca</option>
+            </select>
           </div>
-          <label for="mapa-barrio">Barrio</label> <select id="mapa-barrio"></select>
-          <label for="mapa-orden">Ordenar por</label> <select id="mapa-orden">
-            <option value="">Precio total</option>
-            <option value="metros_playa">Distancia a la playa</option>
-            <option value="metros_centro">Distancia al centro</option>
-          </select>
-          <div class="mapa" id="mapa" aria-label="Ubicación de los alojamientos"></div>
-          <ol id="mapa-unidades" aria-label="Alojamientos en el mapa"></ol>
-        </details>
-        <ul class="resultados" id="resultados"></ul>
-        <div class="estado-resultados" id="estado-resultados" hidden>
-          <h2 id="titulo-vacio"></h2>
-          <p id="texto-vacio"></p>
-          <button
-            class="boton boton-primario"
-            id="ajustar-busqueda"
-            type="button"
-          >
-            Cambiar fechas o destino</button
-          ><button class="boton" id="reintentar-busqueda" type="button" hidden>
-            Reintentar
-          </button>
+          <p id="resumen-busqueda" role="status" data-testid="resumen-busqueda"></p>
+          <p id="estado-zona" role="status" data-testid="estado-zona"></p>
+          <!-- Sin destino no hay mapa: se ofrece buscar cerca del huésped, y el mapa aparece si lo usa -->
+          <div class="aviso-cerca" id="aviso-cerca" hidden>
+            <p><strong>¿Querés ver qué hay cerca tuyo?</strong> Buscamos alojamientos a 5 km de donde estás y te los mostramos en el mapa.</p>
+            <button type="button" class="boton boton-outline" id="cerca-de-mi">Ver cerca de mí</button>
+            <p class="ayuda" id="estado-ubicacion" role="status"></p>
+          </div>
+          <ul class="resultados" id="resultados"></ul>
+          <div class="estado-resultados" id="estado-resultados" hidden>
+            <h2 id="titulo-vacio"></h2>
+            <p id="texto-vacio"></p>
+            <button
+              class="boton boton-primario"
+              id="ajustar-busqueda"
+              type="button"
+            >
+              Cambiar fechas o destino</button
+            ><button class="boton" id="reintentar-busqueda" type="button" hidden>
+              Reintentar
+            </button>
+          </div>
+        </div>
+        <!-- El mapa, fijo a la derecha (en el celular, arriba de la lista). Se mueve y se acerca con el mouse. -->
+        <div class="columna-mapa" id="vista-mapa" data-testid="mapa-listado" hidden>
+          <div class="mapa" id="mapa" aria-label="Mapa de los alojamientos"></div>
+          <div class="acciones-mapa">
+            <button type="button" class="boton boton-primario" id="buscar-zona" hidden>Buscar en esta zona</button>
+            <button type="button" class="boton boton-outline" id="cerca-de-mi-mapa">Cerca de mí</button>
+            <button type="button" class="boton boton-outline" id="quitar-zona" hidden>Quitar zona</button>
+          </div>
         </div>
       </section>
     </main>
