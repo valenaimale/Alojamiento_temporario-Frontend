@@ -1,19 +1,16 @@
 // Visibilidad y orden del mapa a partir de los resultados que el back ya filtró.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { unidadesEnMapa, textoCercania, textoDistancia } = require('../funcionalidades/mapa');
+const { textoCercania, textoDistancia, listadoConMapa } = require('../funcionalidades/mapa');
 
-// Conserva el listado común y ordena las distancias desconocidas al final.
-test('filtra el barrio y ordena por cercanía solo las unidades ubicadas', () => {
+// Como en Airbnb: el listado lleva mapa si se buscó en un destino o cerca de un punto; sin ubicación, no.
+test('el listado lleva mapa solo con destino o con zona', () => {
   // Arrange
-  const unidades = [null, {barrio: 'Sur'}, {barrio: 'Norte', metros_playa: 1},
-    {barrio: 'Sur', metros_playa: 25}, {barrio: 'Sur', metros_playa: 0}]
-    .map((ubicacion, id) => ({id, ubicacion}));
+  const busquedas = ['ingreso=2027-01-10', 'localidad_id=3', 'cerca_lat=-36.7&cerca_lng=-56.6', 'localidad_id=&cerca_lat=-36.7'];
   // Act
-  const visibles = unidadesEnMapa(unidades, 'Sur', 'metros_playa');
+  const conMapa = busquedas.map(b => listadoConMapa(new URLSearchParams(b)));
   // Assert
-  assert.deepEqual(visibles.map(u => u.id), [4, 3, 1]);
-  assert.equal(unidades.length, 5);
+  assert.deepEqual(conMapa, [false, true, true, false]);
 });
 
 // El detalle muestra solo lo que el propietario cargó, con los miles separados por punto.

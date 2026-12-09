@@ -1,6 +1,51 @@
+/* Los mapas de HayLugar (Leaflet): el del alta de la unidad, el del detalle y el del listado. */
 .mapa { width: 100%; height: clamp(17rem, 50vh, 32rem); margin-block: .75rem; z-index: 0; }
-#vista-mapa, #ubicacion-publica { margin-block: 1rem; }
-#vista-mapa summary, #ubicacion-publica summary { cursor: pointer; padding-block: .75rem; font-weight: bold; }
-#vista-mapa label { display: inline-block; margin: .5rem 1rem .5rem 0; }
-#mapa-unidades li { margin-block: .5rem; }
-.acciones-mapa { display: flex; flex-wrap: wrap; gap: .5rem; }
+#ubicacion-publica { margin-block: 1rem; }
+#ubicacion-publica summary { cursor: pointer; padding-block: .75rem; font-weight: bold; }
+
+/* ---------- el listado con el mapa a la derecha ---------- */
+
+/* en el celular, el mapa va arriba de la lista; en pantallas anchas, fijo a la derecha mientras se scrollea la lista */
+#zona-resultados.con-mapa { display: flex; flex-direction: column-reverse; gap: 1rem; }
+.columna-mapa { position: relative; }
+.columna-mapa .mapa { height: 45vh; margin: 0; border-radius: 12px; }
+@media (min-width: 1000px) {
+  #zona-resultados.con-mapa { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; }
+  .columna-mapa { position: sticky; top: 1rem; }
+  .columna-mapa .mapa { height: calc(100vh - 2rem); }
+}
+
+/* pantalla completa: el mapa tapa toda la página (y la página no se scrollea por detrás) */
+.columna-mapa.pantalla-completa { position: fixed; inset: 0; z-index: 2000; background: #fff; }
+.columna-mapa.pantalla-completa .mapa { height: 100vh; border-radius: 0; }
+body.mapa-a-pantalla-completa { overflow: hidden; }
+.control-pantalla-completa {
+  width: 34px; height: 34px; font-size: 1.1rem; line-height: 1; cursor: pointer;
+  background: #fff; border: 2px solid rgba(0, 0, 0, .2); border-radius: 4px;
+}
+
+/* los botones sobre el mapa, arriba al centro */
+.acciones-mapa {
+  position: absolute; top: .75rem; left: 50%; transform: translateX(-50%); z-index: 1000;
+  display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; width: max-content; max-width: 70%;
+}
+.acciones-mapa .boton { width: auto; box-shadow: 0 2px 8px rgba(0, 0, 0, .2); background: #fff; }
+.acciones-mapa .boton-primario { background: var(--color-primary); }
+
+/* el pin con el precio (como en Airbnb): una píldora blanca; la del alojamiento que se mira en la lista, oscura */
+.pin-precio > span {
+  position: absolute; transform: translate(-50%, -50%); white-space: nowrap; cursor: pointer;
+  background: #fff; color: #222; font-weight: 700; font-size: .85rem; padding: .25rem .6rem;
+  border-radius: 999px; box-shadow: 0 2px 6px rgba(0, 0, 0, .3); transition: transform .1s;
+}
+.pin-precio.activo > span, .pin-precio > span:hover { background: #222; color: #fff; transform: translate(-50%, -50%) scale(1.08); }
+
+/* la tarjetita que se abre al tocar un pin */
+.tarjeta-pin img { width: 100%; height: 120px; object-fit: cover; border-radius: 8px; display: block; margin-bottom: .4rem; }
+.tarjeta-pin a { font-weight: 700; }
+.tarjeta-pin p { margin: .2rem 0 0; }
+
+/* el aviso de "Cerca de mí" cuando se busca sin destino */
+.aviso-cerca { border: 1px solid var(--color-border, #ddd); border-radius: 12px; padding: 1rem; margin-block: 1rem; }
+.aviso-cerca p { margin: 0 0 .5rem; }
+.aviso-cerca .boton { width: auto; }
