@@ -30,7 +30,7 @@ body.mapa-a-pantalla-completa { overflow: hidden; }
   display: flex; flex-wrap: wrap; justify-content: center; gap: .5rem; width: max-content; max-width: 70%;
 }
 .acciones-mapa .boton { width: auto; box-shadow: 0 2px 8px rgba(0, 0, 0, .2); background: #fff; }
-.acciones-mapa .boton-primario { background: var(--color-primary); }
+.mapa-buscando { margin: 0; padding: .4rem .9rem; border-radius: 999px; background: #222; color: #fff; font-weight: 600; font-size: .85rem; }
 
 /* el pin con el precio (como en Airbnb): una píldora blanca; la del alojamiento que se mira en la lista, oscura */
 .pin-precio > span {

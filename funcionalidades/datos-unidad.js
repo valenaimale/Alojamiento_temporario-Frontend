@@ -380,6 +380,13 @@ async function cargarPagina() {
   if (window.location.hash === "#titulo-fotos") {
     document.getElementById("titulo-fotos").focus();
   }
+  // se llegó desde "Marcar en el mapa": se abre la sección del mapa (al abrirse, se arma el mapa) y se va ahí
+  if (window.location.hash === "#ubicacion-publica") {
+    const ubicacion = document.getElementById("ubicacion-publica");
+    ubicacion.open = true;
+    ubicacion.querySelector("summary").focus();
+    ubicacion.scrollIntoView();
+  }
 }
 
 cargarPagina();

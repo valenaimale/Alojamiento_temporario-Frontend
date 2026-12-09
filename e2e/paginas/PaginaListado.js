@@ -41,15 +41,24 @@ class PaginaListado {
     await this.page.getByRole('button', { name: 'Ver cerca de mí' }).click();
   }
 
-  // Acerca el mapa con la rueda del mouse (como un huésped): después aparece "Buscar en esta zona"
-  async acercarMapaConLaRueda() {
+  // Acerca (veces > 0) o aleja (veces < 0) el mapa con la rueda del mouse, de a un paso, como un huésped.
+  // Al dejar de moverlo, el mapa busca solo en lo que se ve.
+  async ruedaSobreElMapa(veces) {
     await this.mapa.hover();
-    await this.page.mouse.wheel(0, -300);
+    for (let i = 0; i < Math.abs(veces); i++) {
+      await this.page.mouse.wheel(0, veces > 0 ? -200 : 200);
+      await this.page.waitForTimeout(150); // Leaflet junta los giros seguidos: así cada uno es un paso de zoom
+    }
   }
 
-  // Busca solo en lo que se ve del mapa (búsqueda por cercanía)
-  async buscarEnEstaZona() {
-    await this.page.getByRole('button', { name: 'Buscar en esta zona' }).click();
+  // Arrastra el mapa (dx, dy en píxeles) desde su centro, como un huésped que lo mueve con el mouse
+  async arrastrarMapa(dx, dy) {
+    const caja = await this.mapa.boundingBox();
+    const [x, y] = [caja.x + caja.width / 2, caja.y + caja.height / 2];
+    await this.page.mouse.move(x, y);
+    await this.page.mouse.down();
+    await this.page.mouse.move(x + dx, y + dy, { steps: 10 });
+    await this.page.mouse.up();
   }
 
   // Pasa el mapa a pantalla completa (o sale de ella)
@@ -57,10 +66,6 @@ class PaginaListado {
     await this.page.getByRole('button', { name: /pantalla completa/ }).click();
   }
 
-  // Saca la zona y vuelve a la búsqueda sin cercanía
-  async quitarZona() {
-    await this.page.getByRole('button', { name: 'Quitar zona' }).click();
-  }
 
   // La tarjeta del alojamiento con ese nombre
   tarjeta(nombre) {

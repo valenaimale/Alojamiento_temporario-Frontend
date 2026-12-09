@@ -80,6 +80,9 @@ function accionParaFaltante(faltante, unidadId, paginaActual = "") {
   if (/foto/i.test(faltante) && paginaActual !== "datos") {
     return { href: `datos-unidad.html?id=${id}#titulo-fotos`, texto: "Subir fotos" };
   }
+  if (/mapa/i.test(faltante) && paginaActual !== "datos") {
+    return { href: `datos-unidad.html?id=${id}#ubicacion-publica`, texto: "Marcar en el mapa" };
+  }
   return null;
 }
 

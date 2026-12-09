@@ -37,23 +37,27 @@ test('con destino el mapa muestra el precio de cada alojamiento y se puede ver e
   await expect(listado.mapa).not.toHaveClass(/pantalla-completa/);
 });
 
-// Con destino, si el huésped acerca el mapa con la rueda del mouse aparece "Buscar en esta zona", que busca ahí.
-test('al acercar el mapa con la rueda aparece buscar en esta zona y busca en lo que se ve', async ({page}) => {
+// Con destino, al mover el mapa busca solo en lo que se ve, sin tocar ningún botón (como en Airbnb): acercarlo deja
+// el alojamiento a la vista; arrastrarlo lejos lo saca de la lista.
+test('al mover el mapa busca solo en lo que se ve', async ({page}) => {
   // Arrange
   await page.route('https://tile.openstreetmap.org/**', ruta => ruta.fulfill({status: 204}));
   const listado = new PaginaListado(page);
   await listado.abrir({ingreso: diasDesdeHoy(10), egreso: diasDesdeHoy(13), localidadId: await idLocalidad(page, 'Mar de las Pampas')});
   await expect(listado.pines).toHaveCount(1);
-  await expect(page.getByRole('button', {name: 'Buscar en esta zona'})).toBeHidden();
+  await expect(page.getByRole('button', {name: /Buscar en esta zona|Quitar zona/})).toHaveCount(0);
 
   // Act
-  await listado.acercarMapaConLaRueda();
-  await listado.buscarEnEstaZona();
+  await listado.ruedaSobreElMapa(1);
 
   // Assert
   await expect(page).toHaveURL(/cerca_lat=.*radio_km=/);
-  await expect(listado.tarjeta('Casa del Bosque')).toContainText(/a \d+ m/);
-  await expect(listado.estadoZona).toContainText('del punto marcado en el mapa');
+  await expect(listado.tarjeta('Casa del Bosque')).toBeVisible();
+  await expect(listado.pines).toHaveCount(1);
+  await listado.arrastrarMapa(500, 300);
+  await expect(page.getByRole('heading', {name: 'No hay lugar en esta parte del mapa'})).toBeVisible();
+  await expect(listado.pines).toHaveCount(0);
+  await expect(listado.mapa).toBeVisible();
 });
 
 // El punto de una unidad en borrador se puede guardar y volver a abrir sin afectar las búsquedas.
@@ -100,13 +104,13 @@ test('el detalle muestra el mapa con el barrio y lo oculta si la unidad no tiene
   await expect(detalle.ubicacion).toBeHidden();
 });
 
-// Sin destino no hay mapa (como en Airbnb): se ofrece "Cerca de mí". Al usarlo aparece el mapa con los alojamientos
-// cercanos, ordenados por cercanía; "Quitar zona" vuelve a la búsqueda sin mapa.
-test('sin destino cerca de mí abre el mapa con los cercanos y quitar zona vuelve a todos', async ({page, context}) => {
+// Sin destino no hay mapa (como en Airbnb): se ofrece "Cerca de mí". Desde lejos (Luján) no hay nada a 5 km, pero
+// alejando el mapa con la rueda aparecen los alojamientos de la costa, sin tocar ningún botón.
+test('sin destino cerca de mí abre el mapa y alejándolo aparecen los alojamientos de otro lado', async ({page, context}) => {
   // Arrange
   await page.route('https://tile.openstreetmap.org/**', ruta => ruta.fulfill({status: 204}));
   await context.grantPermissions(['geolocation']);
-  await context.setGeolocation({latitude: -37.3275, longitude: -57.0210}); // a unos 50 m de la Casa del Bosque
+  await context.setGeolocation({latitude: -34.5703, longitude: -59.1050}); // Luján, a unos 300 km de Mar de las Pampas
   const listado = new PaginaListado(page);
   await listado.abrir({ingreso: diasDesdeHoy(10), egreso: diasDesdeHoy(13)});
   await expect(listado.tarjetas).toHaveCount(3);
@@ -114,14 +118,13 @@ test('sin destino cerca de mí abre el mapa con los cercanos y quitar zona vuelv
 
   // Act
   await listado.buscarCercaDeMi();
+  await expect(listado.mapa).toBeVisible();
+  await expect(page.getByRole('heading', {name: 'No hay lugar en esta parte del mapa'})).toBeVisible();
+  await expect(listado.estadoZona).toContainText('de tu ubicación');
+  await listado.ruedaSobreElMapa(-6);
 
   // Assert
-  await expect(listado.mapa).toBeVisible();
-  await expect(listado.tarjetas).toHaveCount(1);
-  await expect(listado.tarjeta('Casa del Bosque')).toContainText(/a \d+ m/);
-  await expect(listado.orden).toHaveValue('distancia');
-  await listado.quitarZona();
-  await expect(listado.tarjetas).toHaveCount(3);
-  await expect(listado.mapa).toBeHidden();
-  await expect(page).not.toHaveURL(/cerca_lat/);
+  await expect(listado.tarjeta('Casa del Bosque')).toBeVisible({timeout: 15000});
+  await expect(listado.pines.filter({hasText: '240.000'})).toHaveCount(1);
+  await expect(listado.tarjeta('Casa del Bosque')).not.toContainText(/ a \d+(,\d)? k?m/); // la distancia, solo cerca de uno
 });

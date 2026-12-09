@@ -11,7 +11,7 @@ class PaginaUbicacionUnidad {
   // Abre el formulario del propietario en la unidad elegida.
   async abrir(id) {
     await this.page.goto('/vistas/unidades/datos-unidad.html?id=' + id);
-    await this.page.getByText('Ubicación en el mapa (opcional)', {exact: true}).click();
+    await this.page.getByText('Ubicación en el mapa (necesaria para publicar)', {exact: true}).click();
   }
 
   // Marca el punto, completa el barrio y guarda los datos básicos.
