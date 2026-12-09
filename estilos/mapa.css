@@ -49,3 +49,8 @@ body.mapa-a-pantalla-completa { overflow: hidden; }
 .aviso-cerca { border: 1px solid var(--color-border, #ddd); border-radius: 12px; padding: 1rem; margin-block: 1rem; }
 .aviso-cerca p { margin: 0 0 .5rem; }
 .aviso-cerca .boton { width: auto; }
+
+/* El enlace "Abrir en Google Maps", debajo del mapa del detalle */
+.abrir-google-maps {
+  margin: 0.5rem 0 0;
+}

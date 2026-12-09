@@ -57,10 +57,10 @@ function textoDistancia(metros) {
   return `a ${(metros / 1000).toLocaleString("es-AR", { maximumFractionDigits: 1 })} km`;
 }
 
-// El radio, en km, del círculo que cubre todo lo que se ve del mapa (del centro a una esquina), entre 0,1 y 1000
+// El radio, en km, del círculo que cubre todo lo que se ve del mapa (del centro a una esquina), entre 0,1 y 10000
 // (el rango del back). Lo que cae en el círculo pero fuera de la vista se descarta después (dentroDeLaVista).
 function radioQueCubreLaVista(centro, esquinaNorEste) {
-  return Math.min(1000, Math.max(0.1, Math.ceil(centro.distanceTo(esquinaNorEste) / 100) / 10));
+  return Math.min(10000, Math.max(0.1, Math.ceil(centro.distanceTo(esquinaNorEste) / 100) / 10));
 }
 
 // La zona de la búsqueda por cercanía que vino en la URL ({latitud, longitud, radio_km, cercaDeMi}), o null si no hay.
@@ -269,6 +269,12 @@ function textoCercania(ubicacion) {
 
 // El mapa del detalle (US3.2): el punto público que eligió el propietario, con su barrio y distancias.
 // Sin ubicación, la sección queda oculta. Se llama con la página ya visible, para que Leaflet sepa el tamaño del mapa.
+// El enlace que abre el punto en Google Maps (en el celular abre la app). Son las URLs públicas de Google Maps:
+// no necesitan clave ni cuenta. https://developers.google.com/maps/documentation/urls/get-started
+function enlaceGoogleMaps(ubicacion) {
+  return `https://www.google.com/maps/search/?api=1&query=${Number(ubicacion.latitud)},${Number(ubicacion.longitud)}`;
+}
+
 function prepararMapaDetalle(ubicacion, nombre) {
   const seccion = document.getElementById("seccion-ubicacion");
   seccion.hidden = !ubicacion;
@@ -280,6 +286,7 @@ function prepararMapaDetalle(ubicacion, nombre) {
   const mapa = crearMapa();
   mapa.setView(punto, 15);
   L.marker(punto, { alt: `Ubicación aproximada de ${nombre}` }).addTo(mapa);
+  document.getElementById("abrir-google-maps").href = enlaceGoogleMaps(ubicacion);
 }
 
-if (typeof module !== "undefined") module.exports = { textoCercania, textoDistancia, listadoConMapa };
+if (typeof module !== "undefined") module.exports = { textoCercania, textoDistancia, listadoConMapa, enlaceGoogleMaps };
