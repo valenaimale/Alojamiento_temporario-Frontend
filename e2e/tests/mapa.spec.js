@@ -99,6 +99,9 @@ test('el detalle muestra el mapa con el barrio y lo oculta si la unidad no tiene
   // Assert
   await expect(detalle.cercania).toHaveText('Barrio Bosque · a 400 m de la playa · a 600 m del centro');
   await expect(detalle.marcador('Casa del Bosque')).toBeVisible();
+  await expect(detalle.enlaceGoogleMaps).toHaveAttribute('href',
+    `https://www.google.com/maps/search/?api=1&query=${Number(conMapa.ubicacion.latitud)},${Number(conMapa.ubicacion.longitud)}`);
+  await expect(detalle.enlaceGoogleMaps).toHaveAttribute('target', '_blank');
   await detalle.abrir(sinMapa.id);
   await expect(detalle.nombre).toHaveText(sinMapa.nombre);
   await expect(detalle.ubicacion).toBeHidden();

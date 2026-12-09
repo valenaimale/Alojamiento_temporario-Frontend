@@ -14,6 +14,7 @@ class PaginaDetalle {
     this.botonReservar = page.getByRole('button', { name: 'Reservar' });
     this.ubicacion = page.getByTestId('detalle-ubicacion');
     this.cercania = page.getByTestId('detalle-cercania');
+    this.enlaceGoogleMaps = page.getByRole('link', { name: 'Abrir en Google Maps' });
   }
 
   // Abre el detalle de una unidad por su id, sin fechas

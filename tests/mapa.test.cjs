@@ -1,7 +1,7 @@
 // Visibilidad y orden del mapa a partir de los resultados que el back ya filtró.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { textoCercania, textoDistancia, listadoConMapa } = require('../funcionalidades/mapa');
+const { textoCercania, textoDistancia, listadoConMapa, enlaceGoogleMaps } = require('../funcionalidades/mapa');
 
 // Como en Airbnb: el listado lleva mapa si se buscó en un destino o cerca de un punto; sin ubicación, no.
 test('el listado lleva mapa solo con destino o con zona', () => {
@@ -32,4 +32,14 @@ test('el texto de distancia usa metros hasta 1 km y después kilómetros', () =>
   const textos = distancias.map(textoDistancia);
   // Assert
   assert.deepEqual(textos, ['a 0 m', 'a 750 m', 'a 1 km', 'a 1,2 km', 'a 12 km']);
+});
+
+// El enlace a Google Maps lleva el punto del alojamiento (sin ceros de más que vienen del back como texto)
+test('el enlace de Google Maps abre la búsqueda del punto del alojamiento', () => {
+  // Arrange
+  const ubicacion = { latitud: '-36.7228000', longitud: '-56.6772000' };
+  // Act
+  const enlace = enlaceGoogleMaps(ubicacion);
+  // Assert
+  assert.equal(enlace, 'https://www.google.com/maps/search/?api=1&query=-36.7228,-56.6772');
 });
