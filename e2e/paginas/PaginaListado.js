@@ -12,6 +12,7 @@ class PaginaListado {
     // El título cambia al terminar: "N alojamientos disponibles", "Busquemos otras fechas" o, si el back falló, "Alojamientos"
     this.titulo = page.getByRole('heading', { level: 1 });
     this.botonReintentar = page.getByRole('button', { name: 'Reintentar' });
+    this.estadoZona = page.getByTestId('estado-zona');   // qué zona se está buscando en el mapa
   }
 
   // Si la búsqueda terminó bien, con o sin resultados (un error del back deja el título "Alojamientos")
@@ -35,8 +36,23 @@ class PaginaListado {
 
   // Abre el mapa público y elige uno de los barrios de los resultados disponibles.
   async filtrarMapaPorBarrio(barrio) {
-    await this.page.getByText('Ver alojamientos en el mapa', {exact: true}).click();
+    await this.abrirMapa();
     await this.page.getByLabel('Barrio', {exact: true}).selectOption(barrio);
+  }
+
+  // Abre el panel del mapa del listado
+  async abrirMapa() {
+    await this.page.getByText('Buscar en el mapa', {exact: true}).click();
+  }
+
+  // Busca solo en lo que se ve del mapa (búsqueda por cercanía)
+  async buscarEnEstaZona() {
+    await this.page.getByRole('button', { name: 'Buscar en esta zona' }).click();
+  }
+
+  // Saca la zona y vuelve a la búsqueda sin cercanía
+  async quitarZona() {
+    await this.page.getByRole('button', { name: 'Quitar zona' }).click();
   }
 
   // La tarjeta del alojamiento con ese nombre

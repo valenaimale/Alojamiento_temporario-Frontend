@@ -3,3 +3,4 @@
 #vista-mapa summary, #ubicacion-publica summary { cursor: pointer; padding-block: .75rem; font-weight: bold; }
 #vista-mapa label { display: inline-block; margin: .5rem 1rem .5rem 0; }
 #mapa-unidades li { margin-block: .5rem; }
+.acciones-mapa { display: flex; flex-wrap: wrap; gap: .5rem; }

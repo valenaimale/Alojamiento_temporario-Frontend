@@ -1,7 +1,7 @@
 // Visibilidad y orden del mapa a partir de los resultados que el back ya filtró.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { unidadesEnMapa, textoCercania } = require('../funcionalidades/mapa');
+const { unidadesEnMapa, textoCercania, textoDistancia } = require('../funcionalidades/mapa');
 
 // Conserva el listado común y ordena las distancias desconocidas al final.
 test('filtra el barrio y ordena por cercanía solo las unidades ubicadas', () => {
@@ -25,4 +25,14 @@ test('el texto de cercanía junta barrio y distancias, y omite lo que falta', ()
   const textos = [textoCercania(completa), textoCercania(soloPlaya), textoCercania({})];
   // Assert
   assert.deepEqual(textos, ['Barrio Bosque · a 400 m de la playa · a 1.200 m del centro', 'a 0 m de la playa', '']);
+});
+
+// La distancia al punto de la búsqueda por cercanía: metros enteros hasta 1 km, después km con un decimal.
+test('el texto de distancia usa metros hasta 1 km y después kilómetros', () => {
+  // Arrange
+  const distancias = [0, 749.6, 1000, 1240, 12000];
+  // Act
+  const textos = distancias.map(textoDistancia);
+  // Assert
+  assert.deepEqual(textos, ['a 0 m', 'a 750 m', 'a 1 km', 'a 1,2 km', 'a 12 km']);
 });
