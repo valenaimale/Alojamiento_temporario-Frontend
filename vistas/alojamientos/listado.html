@@ -197,13 +197,13 @@
             </button>
           </div>
         </div>
-        <!-- El mapa, fijo a la derecha (en el celular, arriba de la lista). Se mueve y se acerca con el mouse. -->
+        <!-- El mapa, fijo a la derecha (en el celular, arriba de la lista). Se mueve y se acerca con el mouse, y al
+             moverlo busca solo en lo que se ve. -->
         <div class="columna-mapa" id="vista-mapa" data-testid="mapa-listado" hidden>
           <div class="mapa" id="mapa" aria-label="Mapa de los alojamientos"></div>
           <div class="acciones-mapa">
-            <button type="button" class="boton boton-primario" id="buscar-zona" hidden>Buscar en esta zona</button>
             <button type="button" class="boton boton-outline" id="cerca-de-mi-mapa">Cerca de mí</button>
-            <button type="button" class="boton boton-outline" id="quitar-zona" hidden>Quitar zona</button>
+            <p class="mapa-buscando" id="mapa-buscando" role="status" hidden>Buscando…</p>
           </div>
         </div>
       </section>

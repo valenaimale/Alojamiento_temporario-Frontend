@@ -123,23 +123,28 @@ function crearTarjetaGrupal(grupal, parametros) {
   return item;
 }
 
-// Cambia la zona de la búsqueda por cercanía en la URL (o la saca, con null) y vuelve a buscar.
-// Queda en la URL para que la búsqueda se pueda recargar o compartir tal cual.
-function cambiarZona(zona) {
+// Cambia la zona de la búsqueda por cercanía en la URL y vuelve a buscar. Queda en la URL para que la búsqueda se
+// pueda recargar o compartir tal cual. desdeElMapa: el huésped movió el mapa (el mapa se queda donde está);
+// cercaDeMi: la zona es la ubicación del huésped (se muestran las distancias y el círculo).
+function cambiarZona(zona, { desdeElMapa = false, cercaDeMi = false } = {}) {
   const parametros = new URLSearchParams(window.location.search);
-  if (zona) {
-    parametros.set("cerca_lat", zona.latitud.toFixed(6));
-    parametros.set("cerca_lng", zona.longitud.toFixed(6));
-    parametros.set("radio_km", String(zona.radio_km));
-  } else {
-    for (const nombre of ["cerca_lat", "cerca_lng", "radio_km"]) parametros.delete(nombre);
-  }
+  parametros.set("cerca_lat", zona.latitud.toFixed(6));
+  parametros.set("cerca_lng", zona.longitud.toFixed(6));
+  parametros.set("radio_km", String(zona.radio_km));
+  if (cercaDeMi) parametros.set("cerca_de_mi", "1");
+  else parametros.delete("cerca_de_mi");
   history.replaceState(null, "", `?${parametros}`);
-  buscar();
+  buscar({ desdeElMapa });
 }
 
-// Busca con lo que vino en la URL y dibuja los resultados (o por qué no hay)
-async function buscar() {
+// El número de la última búsqueda pedida: si el huésped mueve el mapa varias veces seguidas, solo se dibuja la
+// respuesta de la última (una anterior que llega tarde se descarta)
+let ultimaBusqueda = 0;
+
+// Busca con lo que vino en la URL y dibuja los resultados (o por qué no hay).
+// desdeElMapa: la pidió el mapa al moverse; el mapa y la lista quedan a la vista mientras llega la respuesta.
+async function buscar({ desdeElMapa = false } = {}) {
+  const numero = ++ultimaBusqueda;
   const parametros = new URLSearchParams(window.location.search);
   const lista = document.getElementById("resultados");
   const vacio = document.getElementById("estado-resultados");
@@ -152,11 +157,15 @@ async function buscar() {
     retry.hidden = !reintentar;
     resumen.textContent = "";
   };
-  document.getElementById("vista-mapa").hidden = true;
-  document.getElementById("aviso-cerca").hidden = true;
-  document.getElementById("controles-resultados").hidden = true;
+  if (desdeElMapa) {
+    mapaBuscando(true); // mapa.js
+  } else {
+    document.getElementById("vista-mapa").hidden = true;
+    document.getElementById("aviso-cerca").hidden = true;
+    document.getElementById("controles-resultados").hidden = true;
+    lista.replaceChildren();
+  }
   vacio.hidden = true;
-  lista.replaceChildren();
   if (!parametros.get("ingreso") || !parametros.get("egreso")) {
     mostrarVacio(
       "Elegí cuándo querés viajar",
@@ -166,7 +175,7 @@ async function buscar() {
   }
   const zona = zonaDeLaBusqueda(parametros); // mapa.js: la búsqueda por cercanía, si se eligió una zona
   const busqueda = new URLSearchParams({
-    // con una zona manda el mapa, no el destino (como en Airbnb); al quitar la zona se vuelve a buscar en el destino
+    // con una zona manda el mapa, no el destino (como en Airbnb); una búsqueda nueva desde el buscador vuelve al destino
     localidad_id: zona ? "" : (parametros.get("localidad_id") ?? ""),
     ingreso: parametros.get("ingreso"),
     egreso: parametros.get("egreso"),
@@ -182,6 +191,7 @@ async function buscar() {
   retry.disabled = true;
   try {
     const { respuesta, resultado } = await pedirAlBack(`/buscar?${busqueda}`);
+    if (numero !== ultimaBusqueda) return; // ya se pidió otra (el huésped siguió moviendo el mapa)
     if (!respuesta.ok) {
       if (respuesta.status >= 500)
         throw new Error(resultado.error || MENSAJE_SIN_CONEXION);
@@ -190,6 +200,10 @@ async function buscar() {
       mostrarVacio("Falta ajustar un dato", resultado.error);
       return;
     }
+    // al buscar moviendo el mapa, solo lo que se ve (el back busca en el círculo que cubre la vista); y las distancias,
+    // solo con "Cerca de mí": medidas desde el centro del mapa no le dicen nada al huésped
+    if (desdeElMapa) resultado.unidades = resultado.unidades.filter(dentroDeLaVista);
+    if (!zona?.cercaDeMi) resultado.unidades.forEach(unidad => delete unidad.distancia_metros);
     const grupales = resultado.grupales ?? []; // las reservas grupales que corresponden a esta búsqueda (US4.4)
     const cantidad = resultado.unidades.length + grupales.length;
     titulo.textContent =
@@ -197,12 +211,14 @@ async function buscar() {
         ? "Busquemos otras fechas"
         : `${cantidad} ${cantidad === 1 ? "alojamiento disponible" : "alojamientos disponibles"}`;
     // el mapa (con destino o zona) o la oferta de "Cerca de mí" (sin destino); con mapa, se ve aunque no haya resultados
-    prepararMapaResultados(resultado.unidades, parametros, resultado.centro, cambiarZona);
+    prepararMapaResultados(resultado.unidades, parametros, resultado.centro, cambiarZona, desdeElMapa);
     if (!cantidad) {
+      lista.replaceChildren();
+      document.getElementById("controles-resultados").hidden = true;
       mostrarVacio(
-        zona ? "No hay lugar en esa zona" : "No encontramos lugar para esa búsqueda",
+        zona ? "No hay lugar en esta parte del mapa" : "No encontramos lugar para esa búsqueda",
         zona
-          ? "Alejá el mapa y tocá «Buscar en esta zona», o quitá la zona."
+          ? "Mové o alejá el mapa para ver más alojamientos."
           : "Probá otras fechas, menos huéspedes o un destino distinto.",
       );
       return;
@@ -212,10 +228,10 @@ async function buscar() {
       ...resultado.unidades.map(dato => ({dato, crear: crearTarjeta})),
     ];
     const orden = document.getElementById("orden-resultados");
-    // "Más cerca" solo tiene sentido con una zona: aparece y queda elegido; sin zona se esconde
+    // "Más cerca" solo tiene sentido con "Cerca de mí": aparece y queda elegido; si no, se esconde
     const masCerca = orden.querySelector('option[value="distancia"]');
-    masCerca.hidden = !zona;
-    if (zona) orden.value = "distancia";
+    masCerca.hidden = !zona?.cercaDeMi;
+    if (zona?.cercaDeMi) orden.value = "distancia";
     else if (orden.value === "distancia") orden.value = "precio-asc";
     const mostrar = () => {
       const ordenadas = [...opciones].sort((a, b) => {
@@ -238,8 +254,11 @@ async function buscar() {
       true,
     );
   } finally {
-    lista.setAttribute("aria-busy", "false");
-    retry.disabled = false;
+    if (numero === ultimaBusqueda) {
+      lista.setAttribute("aria-busy", "false");
+      retry.disabled = false;
+      mapaBuscando(false);
+    }
   }
 }
 

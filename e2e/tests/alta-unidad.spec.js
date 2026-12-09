@@ -42,14 +42,15 @@ test('crear con precio y sin fotos guarda el precio y explica que falta una foto
   await expect(alta.progreso.locator('[data-paso="crear"]')).toHaveAttribute('data-estado', 'ok');
   await expect(alta.progreso.locator('[data-paso="precio"]')).toHaveAttribute('data-estado', 'ok');
   await expect(alta.progreso.locator('[data-paso="fotos"]')).toHaveAttribute('data-estado', 'salteado');
-  await expect(alta.progreso).toContainText('Te falta: Subí al menos una foto');
+  await expect(alta.progreso).toContainText('Te falta: Subí al menos una foto; Marcá en el mapa dónde queda el alojamiento');
   await expect(page.getByRole('button', {name: 'Crear alojamiento'})).toBeHidden();
   await alta.irALaUnidad.click();
   // En la unidad: el aviso, lo que falta con su enlace, y los precios ya cargados.
   await expect(page.getByRole('heading', {name: nombre})).toBeVisible();
   await expect(page.getByRole('status').filter({hasText: 'Creaste tu alojamiento'})).toBeVisible();
-  await expect(page.locator('#lista-faltantes li')).toHaveCount(1);
+  await expect(page.locator('#lista-faltantes li')).toHaveCount(2);
   await expect(page.getByRole('link', {name: 'Subir fotos'})).toHaveAttribute('href', /datos-unidad\.html\?id=\d+#titulo-fotos/);
+  await expect(page.getByRole('link', {name: 'Marcar en el mapa'})).toHaveAttribute('href', /datos-unidad\.html\?id=\d+#ubicacion-publica/);
   await expect(page.locator('#precios-hasta')).toContainText('Tenés precios cargados hasta el');
   await expect(page.getByRole('button', {name: 'Publicar alojamiento'})).toBeHidden();
 });
