@@ -170,11 +170,18 @@
             <option value="precio-asc">Menor precio total</option>
             <option value="precio-desc">Mayor precio total</option>
             <option value="capacidad">Mayor capacidad</option>
+            <option value="distancia" hidden>Más cerca</option>
           </select>
         </div>
         <p id="resumen-busqueda" role="status" data-testid="resumen-busqueda"></p>
         <details id="vista-mapa" hidden>
-          <summary>Ver alojamientos en el mapa</summary>
+          <summary>Buscar en el mapa</summary>
+          <p id="estado-zona" role="status" data-testid="estado-zona"></p>
+          <div class="acciones-mapa">
+            <button type="button" class="boton boton-primario" id="buscar-zona">Buscar en esta zona</button>
+            <button type="button" class="boton boton-outline" id="cerca-de-mi">Cerca de mí</button>
+            <button type="button" class="boton boton-texto" id="quitar-zona" hidden>Quitar zona</button>
+          </div>
           <label for="mapa-barrio">Barrio</label> <select id="mapa-barrio"></select>
           <label for="mapa-orden">Ordenar por</label> <select id="mapa-orden">
             <option value="">Precio total</option>

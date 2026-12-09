@@ -69,3 +69,27 @@ test('el detalle muestra el mapa con el barrio y lo oculta si la unidad no tiene
   await expect(detalle.nombre).toHaveText(sinMapa.nombre);
   await expect(detalle.ubicacion).toBeHidden();
 });
+
+// Búsqueda por cercanía: "Buscar en esta zona" deja solo lo que está en lo que se ve del mapa, con su distancia,
+// ordenado por cercanía; "Quitar zona" vuelve a la búsqueda completa.
+test('buscar en esta zona deja los alojamientos cercanos con su distancia y quitar zona vuelve a todos', async ({page}) => {
+  // Arrange
+  await page.route('https://tile.openstreetmap.org/**', ruta => ruta.fulfill({status: 204}));
+  const listado = new PaginaListado(page);
+  await listado.abrir({ingreso: diasDesdeHoy(10), egreso: diasDesdeHoy(13)});
+  await expect(listado.tarjetas).toHaveCount(3);
+  await listado.abrirMapa();
+
+  // Act
+  await listado.buscarEnEstaZona();
+
+  // Assert
+  await expect(listado.tarjetas).toHaveCount(1);
+  await expect(listado.tarjeta('Casa del Bosque')).toContainText(/a \d+ m/);
+  await expect(listado.orden).toHaveValue('distancia');
+  await expect(listado.estadoZona).toContainText('del punto marcado en el mapa');
+  await expect(page).toHaveURL(/cerca_lat=.*radio_km=/);
+  await listado.quitarZona();
+  await expect(listado.tarjetas).toHaveCount(3);
+  await expect(page).not.toHaveURL(/cerca_lat/);
+});

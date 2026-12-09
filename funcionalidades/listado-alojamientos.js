@@ -40,6 +40,8 @@ function crearTarjeta(unidad, parametros) {
 
   const lugar = document.createElement("p");
   lugar.textContent = `${unidad.localidad}, ${unidad.provincia} · Hasta ${unidad.capacidad} ${unidad.capacidad === 1 ? "persona" : "personas"}`;
+  // con búsqueda por cercanía, a cuánto queda del punto elegido (mapa.js)
+  if (unidad.distancia_metros != null) lugar.append(` · ${textoDistancia(unidad.distancia_metros)}`);
 
   const precio = document.createElement("p");
   precio.className = "precio";
@@ -118,6 +120,21 @@ function crearTarjetaGrupal(grupal, parametros) {
   return item;
 }
 
+// Cambia la zona de la búsqueda por cercanía en la URL (o la saca, con null) y vuelve a buscar.
+// Queda en la URL para que la búsqueda se pueda recargar o compartir tal cual.
+function cambiarZona(zona) {
+  const parametros = new URLSearchParams(window.location.search);
+  if (zona) {
+    parametros.set("cerca_lat", zona.latitud.toFixed(6));
+    parametros.set("cerca_lng", zona.longitud.toFixed(6));
+    parametros.set("radio_km", String(zona.radio_km));
+  } else {
+    for (const nombre of ["cerca_lat", "cerca_lng", "radio_km"]) parametros.delete(nombre);
+  }
+  history.replaceState(null, "", `?${parametros}`);
+  buscar();
+}
+
 // Busca con lo que vino en la URL y dibuja los resultados (o por qué no hay)
 async function buscar() {
   const parametros = new URLSearchParams(window.location.search);
@@ -149,6 +166,12 @@ async function buscar() {
     egreso: parametros.get("egreso"),
     personas: parametros.get("personas") ?? "",
   });
+  const zona = zonaDeLaBusqueda(parametros); // mapa.js: la búsqueda por cercanía, si se eligió una zona
+  if (zona) {
+    busqueda.set("cerca_lat", zona.latitud);
+    busqueda.set("cerca_lng", zona.longitud);
+    busqueda.set("radio_km", zona.radio_km);
+  }
   resumen.textContent = "Buscando alojamientos…";
   lista.setAttribute("aria-busy", "true");
   retry.disabled = true;
@@ -168,21 +191,29 @@ async function buscar() {
       cantidad === 0
         ? "Busquemos otras fechas"
         : `${cantidad} ${cantidad === 1 ? "alojamiento disponible" : "alojamientos disponibles"}`;
+    prepararMapaResultados(resultado.unidades, parametros, cambiarZona); // con zona, el mapa se ve aunque no haya resultados
     if (!cantidad) {
       mostrarVacio(
-        "No encontramos lugar para esa búsqueda",
-        "Probá otras fechas, menos huéspedes o un destino distinto.",
+        zona ? "No hay lugar en esa zona" : "No encontramos lugar para esa búsqueda",
+        zona
+          ? "Alejá el mapa y volvé a tocar «Buscar en esta zona», o quitá la zona."
+          : "Probá otras fechas, menos huéspedes o un destino distinto.",
       );
       return;
     }
-    prepararMapaResultados(resultado.unidades, parametros);
     const opciones = [
       ...grupales.map(dato => ({dato, crear: crearTarjetaGrupal})),
       ...resultado.unidades.map(dato => ({dato, crear: crearTarjeta})),
     ];
     const orden = document.getElementById("orden-resultados");
+    // "Más cerca" solo tiene sentido con una zona: aparece y queda elegido; sin zona se esconde
+    const masCerca = orden.querySelector('option[value="distancia"]');
+    masCerca.hidden = !zona;
+    if (zona) orden.value = "distancia";
+    else if (orden.value === "distancia") orden.value = "precio-asc";
     const mostrar = () => {
       const ordenadas = [...opciones].sort((a, b) => {
+        if (orden.value === "distancia") return (a.dato.distancia_metros ?? Infinity) - (b.dato.distancia_metros ?? Infinity);
         if (orden.value === "capacidad") return Number(b.dato.capacidad) - Number(a.dato.capacidad) || Number(a.dato.precio_total) - Number(b.dato.precio_total);
         return (Number(a.dato.precio_total) - Number(b.dato.precio_total)) * (orden.value === "precio-desc" ? -1 : 1);
       });
