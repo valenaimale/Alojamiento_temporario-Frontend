@@ -12,6 +12,8 @@ const NOMBRES_DE_ROL_DETALLE = {
 };
 
 const idDelUsuario = new URLSearchParams(window.location.search).get('id');
+// "Ver su actividad": la pantalla Actividad filtrada por este usuario (lo que hizo y lo que le pasó)
+document.getElementById('ver-actividad').href = '../backoffice/actividad.html?' + new URLSearchParams({ usuario_id: idDelUsuario ?? '' });
 
 const mensaje = document.getElementById('mensaje');
 const seccionCuenta = document.getElementById('datos-cuenta');
