@@ -1,0 +1,110 @@
+/* Pantalla "Estado del sistema" del backoffice: tarjetas con el estado de la API, la base, las tareas
+   programadas y los workflows de GitHub, con un indicador de color (verde bien, rojo error, ámbar atrasado). */
+
+.grilla-estado {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+}
+
+.panel-estado h2,
+.panel-estado h3 {
+    margin-top: 0;
+}
+
+.panel-estado .boton {
+    margin-top: 0.75rem;
+}
+
+/* El estado en una frase, con un punto de color adelante */
+.indicador {
+    font-weight: 600;
+}
+
+.indicador::before {
+    content: "";
+    display: inline-block;
+    width: 0.7rem;
+    height: 0.7rem;
+    margin-right: 0.45rem;
+    border-radius: 50%;
+    background-color: var(--color-gray);
+}
+
+.indicador.ok::before { background-color: var(--color-primary); }
+.indicador.error::before { background-color: var(--color-danger); }
+.indicador.atrasado::before,
+.indicador.en-curso::before { background-color: #b54708; }
+.indicador.error { color: var(--color-danger); }
+
+/* Las tareas de un grupo, y las ejecuciones de un workflow */
+.lista-tareas {
+    list-style: none;
+    margin: 0.75rem 0 0;
+    padding: 0;
+    font-size: 0.9rem;
+}
+
+.lista-tareas li {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.3rem 0;
+    border-bottom: 1px solid var(--color-border);
+}
+
+.lista-tareas .indicador {
+    font-weight: 400;
+    overflow-wrap: anywhere;
+}
+
+.lista-tareas .dato {
+    color: var(--color-text-muted);
+    white-space: nowrap;
+}
+
+/* Lo que imprimió una tarea que falló */
+.falla summary {
+    cursor: pointer;
+    margin-top: 0.5rem;
+    color: var(--color-danger);
+}
+
+.falla pre {
+    max-height: 14rem;
+    overflow: auto;
+    padding: 0.75rem;
+    background-color: var(--color-gray-light);
+    border-radius: var(--radius-md);
+    font-size: 0.8rem;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+/* Los contadores del negocio */
+.contadores {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+    gap: 0.75rem;
+    list-style: none;
+    margin: 0 0 1.5rem;
+    padding: 0;
+}
+
+.contadores li {
+    padding: 0.9rem 1rem;
+    background-color: var(--color-surface);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-card);
+}
+
+.contadores strong {
+    display: block;
+    font-size: 1.6rem;
+}
+
+.contadores li.destacado {
+    background-color: var(--color-danger-light);
+    color: var(--color-danger);
+}

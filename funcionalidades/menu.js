@@ -30,6 +30,7 @@ const MENU = {
         { texto: 'Usuarios', url: '../homes/index-backoffice.html' },
         { texto: 'Liquidaciones', url: '../backoffice/liquidaciones.html' },   // generar y pagar sin esperar al cron
         { texto: 'Actividad', url: '../backoffice/actividad.html' },           // quién hizo qué y cuándo
+        { texto: 'Estado del sistema', url: '../backoffice/estado-sistema.html' },   // API, base, crons y backups
     ],
 };
 

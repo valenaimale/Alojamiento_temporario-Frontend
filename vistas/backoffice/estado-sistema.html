@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<!-- Estado del sistema (observabilidad): si la API y la base responden, qué réplicas contestan, si las tareas
+     programadas corren a horario y sin errores, qué cosas del negocio están esperando, y las últimas ejecuciones
+     del backup, la restauración y el monitor externo (de GitHub Actions). Lo arma backoffice-estado-sistema.js. -->
+<html lang="es">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Estado del sistema</title>
+        <meta name="description" content="Salud de la API, la base, las tareas programadas y los backups">
+        <link rel="stylesheet" href="../../estilos/style.css">
+        <link rel="stylesheet" href="../../estilos/backoffice.css">
+        <link rel="stylesheet" href="../../estilos/estado-sistema.css">
+        <script src="../../funcionalidades/sesion.js" defer></script>
+        <script src="../../funcionalidades/menu.js" defer></script>
+        <script src="../../funcionalidades/proteger-pagina.js" defer></script>
+        <script src="../../funcionalidades/actividad-modelo.js" defer></script>
+        <script src="../../funcionalidades/estado-sistema-modelo.js" defer></script>
+        <script src="../../funcionalidades/backoffice-estado-sistema.js" defer></script>
+        <link rel="stylesheet" href="../../estilos/haylugar.css">
+        <link rel="icon" href="../../imagenes/marca.svg" type="image/svg+xml">
+        <script src="../../funcionalidades/interfaz.js" defer></script>
+    </head>
+    <body class="operacion" data-rol="backoffice" hidden>
+        <header class="site-header">
+            <a class="marca" href="../homes/index-sin-sesion.html" aria-label="HayLugar, inicio"><svg viewBox="0 0 32 36" fill="none" aria-hidden="true"><path d="M5 31V13L16 5l11 8v18H5Z" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/><path d="M12 31V19h8v12M20 24h.5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg><span>HayLugar</span></a>
+            <nav id="menu" aria-label="Principal"></nav>
+            <p class="badge-rol">Backoffice</p>
+            <a href="../perfil/perfil.html" class="enlace-perfil">Mi perfil</a>
+            <button type="button" id="boton-cerrar-sesion" class="boton boton-outline">Cerrar sesión</button>
+        </header>
+        <main>
+            <h1>Estado del sistema</h1>
+            <p class="subtitulo">
+                Si la API, la base y las tareas automáticas andan bien, y los últimos backups.
+                <span id="texto-actualizado" data-testid="estado-actualizado"></span>
+            </p>
+            <p><button type="button" id="boton-actualizar" class="boton">Actualizar</button></p>
+
+            <p id="mensaje-estado" role="status" data-testid="estado-mensaje">Cargando el estado…</p>
+
+            <div id="contenido-estado" hidden>
+                <section class="grilla-estado" aria-label="API y base de datos">
+                    <article class="tarjeta panel-estado" data-testid="estado-api">
+                        <h2>API</h2>
+                        <dl>
+                            <dt>Versión desplegada</dt><dd id="dato-version"></dd>
+                            <dt>Réplica que respondió</dt><dd id="dato-replica"></dd>
+                            <dt>Sesiones</dt><dd id="dato-sesiones"></dd>
+                            <dt>PHP</dt><dd id="dato-php"></dd>
+                        </dl>
+                        <button type="button" id="boton-replicas" class="boton">Probar réplicas</button>
+                        <p id="resultado-replicas" role="status" data-testid="estado-replicas"></p>
+                    </article>
+                    <article class="tarjeta panel-estado" data-testid="estado-base">
+                        <h2>Base de datos</h2>
+                        <p class="indicador ok" id="dato-base"></p>
+                        <p class="ayuda">Backups propios cada hora (cifrados y probados) y el automático diario de Aiven.</p>
+                    </article>
+                </section>
+
+                <h2>Tareas programadas</h2>
+                <div id="lista-grupos" class="grilla-estado" data-testid="estado-tareas"></div>
+
+                <h2>Pendientes del negocio</h2>
+                <ul id="lista-contadores" class="contadores" data-testid="estado-negocio"></ul>
+            </div>
+
+            <h2>Backups y monitor (GitHub Actions)</h2>
+            <p class="ayuda">Se leen de GitHub al entrar y cada 5 minutos.</p>
+            <p id="disponibilidad" class="indicador" data-testid="estado-disponibilidad" hidden></p>
+            <div id="lista-workflows" class="grilla-estado" data-testid="estado-workflows"></div>
+        </main>
+    </body>
+</html>
