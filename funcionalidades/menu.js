@@ -33,7 +33,26 @@ const MENU = {
     ],
 };
 
-// Arma el menú dentro del <nav id="menu"> de la página.
+// La raíz del front ("…/"), sacada de dónde se cargó este archivo: sirve para cargar la campanita desde cualquier página
+const RAIZ_DEL_FRONT = document.currentScript ? new URL('..', document.currentScript.src).href : '../../';
+// Los roles a los que les llegan notificaciones (al operador y al backoffice no les llega ninguna)
+const ROLES_CON_CAMPANITA = ['huesped', 'propietario', 'administrador'];
+
+// Carga la campanita (funcionalidades/notificaciones.js y su CSS) una sola vez y la arma en el encabezado
+function cargarCampanita() {
+    if (document.getElementById('script-campanita')) return;
+    const estilos = document.createElement('link');
+    estilos.rel = 'stylesheet';
+    estilos.href = RAIZ_DEL_FRONT + 'estilos/notificaciones.css';
+    document.head.appendChild(estilos);
+    const script = document.createElement('script');
+    script.id = 'script-campanita';
+    script.src = RAIZ_DEL_FRONT + 'funcionalidades/notificaciones.js';
+    script.addEventListener('load', () => iniciarCampanita());
+    document.head.appendChild(script);
+}
+
+// Arma el menú dentro del <nav id="menu"> de la página (y la campanita, si el rol recibe notificaciones).
 function armarMenu(rol) {
     const lista = document.createElement('ul');
     for (const enlace of MENU[rol]) {
@@ -53,4 +72,5 @@ function armarMenu(rol) {
         lista.appendChild(item);
     }
     document.getElementById('menu').replaceChildren(lista);
+    if (ROLES_CON_CAMPANITA.includes(rol)) cargarCampanita();
 }

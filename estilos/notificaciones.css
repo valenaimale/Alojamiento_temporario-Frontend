@@ -1,0 +1,176 @@
+/* La campanita del encabezado y su panel de notificaciones (funcionalidades/notificaciones.js).
+   La carga menu.js solo cuando hay sesión de un rol que recibe notificaciones. */
+
+.campanita {
+  position: relative;
+  flex-shrink: 0;
+}
+
+/* El botón redondo, del mismo alto que "Mi perfil" */
+.boton-campanita {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: white;
+  color: var(--color-text);
+  cursor: pointer;
+}
+.boton-campanita:hover,
+.boton-campanita[aria-expanded="true"] {
+  border-color: var(--color-text);
+}
+.boton-campanita svg {
+  width: 22px;
+  height: 22px;
+}
+
+/* El globito con el número sin leer */
+.globito {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--color-danger);
+  color: white;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 20px;
+  text-align: center;
+}
+.globito[hidden] {
+  display: none;
+}
+
+/* El panel que se abre debajo de la campanita */
+.panel-notificaciones {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  z-index: 1000;
+  width: min(380px, calc(100vw - 32px));
+  max-height: min(480px, 70vh);
+  overflow-y: auto;
+  background: white;
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  box-shadow: 0 12px 32px rgba(34, 40, 36, 0.16);
+}
+.panel-notificaciones[hidden] {
+  display: none;
+}
+
+.cabecera-notificaciones {
+  position: sticky;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  background: white;
+  border-bottom: 1px solid var(--color-border);
+}
+.cabecera-notificaciones h2 {
+  margin: 0;
+  font-size: 1rem;
+}
+.enlace-boton {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-primary);
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.enlace-boton:hover {
+  text-decoration: underline;
+}
+.enlace-boton[hidden] {
+  display: none;
+}
+
+.estado-notificaciones {
+  margin: 0;
+  padding: 20px 16px;
+  color: var(--color-text-muted);
+  font-size: 0.9rem;
+}
+.estado-notificaciones[hidden] {
+  display: none;
+}
+
+.lista-notificaciones {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.notificacion + .notificacion {
+  border-top: 1px solid var(--color-border);
+}
+.notificacion a {
+  display: grid;
+  gap: 3px;
+  padding: 12px 16px 12px 28px;
+  color: var(--color-text);
+}
+.notificacion a:hover {
+  background: var(--color-gray-light);
+  text-decoration: none;
+}
+.notificacion strong {
+  font-size: 0.9rem;
+}
+.notificacion span {
+  font-size: 0.84rem;
+  color: var(--color-text-muted);
+}
+.notificacion time {
+  font-size: 0.76rem;
+  color: var(--color-text-muted);
+}
+/* Las sin leer: fondo suave y un punto a la izquierda */
+.notificacion.sin-leer a {
+  position: relative;
+  background: var(--color-primary-light);
+}
+.notificacion.sin-leer a::before {
+  content: "";
+  position: absolute;
+  left: 12px;
+  top: 18px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-primary);
+}
+
+/* En pantallas angostas "Mi perfil" se va a la derecha: la campanita va pegada a su izquierda */
+@media (max-width: 1000px) {
+  .site-header .campanita {
+    margin-left: auto;
+  }
+  .site-header .campanita + .enlace-perfil {
+    margin-left: 0;
+  }
+}
+
+/* En el celular el panel ocupa el ancho de la pantalla (colgado de la campanita se salía por la izquierda) */
+@media (max-width: 700px) {
+  .panel-notificaciones {
+    position: fixed;
+    top: 76px;
+    left: 12px;
+    right: 12px;
+    width: auto;
+  }
+}
