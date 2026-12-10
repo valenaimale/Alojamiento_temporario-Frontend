@@ -10,6 +10,7 @@ const { PaginaAgenda } = require('../paginas/PaginaAgenda');
 const { PaginaLiquidacionesBackoffice } = require('../paginas/PaginaLiquidacionesBackoffice');
 const { PaginaGrupal } = require('../paginas/PaginaGrupal');
 const { PaginaGrupalesAdministrador } = require('../paginas/PaginaGrupalesAdministrador');
+const { PaginaEstadoSistema } = require('../paginas/PaginaEstadoSistema');
 const { diasDesdeHoy, GRUPAL } = require('../soporte/datos');
 
 const BUSQUEDA = { ingreso: diasDesdeHoy(10), egreso: diasDesdeHoy(13), personas: 2 };
@@ -53,6 +54,10 @@ const PANTALLAS = {
   'liquidaciones del backoffice': ['backoffice', async (page) => {
     const pagina = new PaginaLiquidacionesBackoffice(page);
     await pagina.abrir();
+  }],
+  'estado del sistema': ['backoffice', async (page) => {
+    await page.route('https://api.github.com/**', (ruta) => ruta.fulfill({ json: { total_count: 0, workflow_runs: [] } }));
+    await new PaginaEstadoSistema(page).abrirDesdeElMenu();
   }],
 };
 
