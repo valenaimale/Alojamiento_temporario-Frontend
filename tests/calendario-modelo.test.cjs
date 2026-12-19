@@ -141,3 +141,20 @@ test("con varios conflictos se dice cuántos son y cuáles", () => {
   assert.match(aviso, /no pudimos bloquear 2 períodos/);
   assert.match(aviso, /10\/03\/2027 – 14\/03\/2027; 01\/04\/2027 – 03\/04\/2027/);
 });
+
+// El enlace iCal se completa con la dirección del back: en producción es relativa ("/api") y en la PC, absoluta
+test("el enlace propio se muestra con la dirección completa", () => {
+  // Arrange
+  const ruta = "/calendario.ics?token=abc";
+  const pagina = "https://haylugar.example/vistas/unidades/temporadas-unidad.html?id=5";
+  // Act
+  const enlaces = [
+    M.enlaceCompleto(ruta, "/api", pagina),
+    M.enlaceCompleto(ruta, "http://localhost:8000", pagina),
+    M.enlaceCompleto(null, "/api", pagina),
+  ];
+  // Assert
+  assert.deepEqual(enlaces, [
+    "https://haylugar.example/api/calendario.ics?token=abc", "http://localhost:8000/calendario.ics?token=abc", "",
+  ]);
+});

@@ -8,6 +8,9 @@ class PaginaCalendarioUnidad {
     this.errorDeCarga = page.locator('#mensaje-error');
     this.errorDelCalendario = page.locator('#error-calendario');
     this.seccionCalendarios = page.locator('#seccion-calendarios');
+    this.enlacePropio = page.getByLabel('Enlace para copiar');
+    this.botonCrearEnlace = page.getByRole('button', { name: 'Crear enlace' });
+    this.botonCambiarEnlace = page.getByRole('button', { name: 'Cambiar enlace' });
     this.listaDeBloqueos = page.locator('#lista-bloqueos');
     this.panelDeLaSeleccion = page.locator('#detalle-seleccion');
   }

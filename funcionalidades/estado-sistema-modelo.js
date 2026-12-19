@@ -8,9 +8,9 @@ const EstadoSistemaModelo = (() => {
 
   // Los workflows que se muestran, con su nombre en la pantalla
   const WORKFLOWS = [
-    { archivo: "backup-bd.yml", titulo: "Backup de la base (cada hora)" },
+    { archivo: "backup-bd.yml", titulo: "Backup de la base (programado cada hora)" },
     { archivo: "restaurar-bd.yml", titulo: "Restauración de un backup (a mano)" },
-    { archivo: "monitor.yml", titulo: "Monitor externo de /estado (cada 15 minutos)" },
+    { archivo: "monitor.yml", titulo: "Monitor externo de /estado (programado cada 15 minutos)" },
   ];
 
   // Cómo se llama cada contador del negocio que manda el back

@@ -140,7 +140,7 @@ async function cargarWorkflows() {
 
         let runs;
         try {
-            const cantidad = workflow.archivo === 'monitor.yml' ? 96 : 5;   // del monitor, las últimas 24 h para la disponibilidad
+            const cantidad = workflow.archivo === 'monitor.yml' ? 96 : 5;   // del monitor, más ejecuciones: con ellas se calcula la disponibilidad
             const respuesta = await fetch(EstadoSistemaModelo.urlEjecuciones(workflow.archivo, cantidad));
             if (respuesta.status === 404) {
                 tarjeta.append(elemento('p', 'Todavía no está en GitHub (se agrega al mergear a main).', 'indicador'));

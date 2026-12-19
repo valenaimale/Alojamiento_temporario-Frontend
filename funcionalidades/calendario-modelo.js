@@ -81,6 +81,12 @@ const CalendarioModelo = (() => {
     };
   }
 
+  // El enlace iCal completo para pegar en Booking o Airbnb, a partir de la ruta que da el back ("/calendario.ics?…").
+  // urlBack puede ser relativa ("/api", en producción): se completa con la dirección de la página. "" si no hay ruta.
+  function enlaceCompleto(ruta, urlBack, pagina) {
+    return ruta ? new URL(urlBack + ruta, pagina).href : "";
+  }
+
   // Las noches que la sincronización NO pudo bloquear porque acá ya estaban ocupadas. Es lo que el propietario
   // tiene que mirar: significa que la misma noche está vendida en los dos lados. "" si no hubo ninguna.
   function avisoDeConflictos(resultados, periodo) {
@@ -95,6 +101,7 @@ const CalendarioModelo = (() => {
   }
 
   return {
+    enlaceCompleto,
     fechaValida,
     sumar,
     noches,

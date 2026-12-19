@@ -898,8 +898,10 @@
 
   async function cargarCalendarios() {
     try {
-      estado.calendarios = (await pedir("/unidades/calendarios?id=" + estado.id)).calendarios;
+      const resultado = await pedir("/unidades/calendarios?id=" + estado.id);
+      estado.calendarios = resultado.calendarios;
       presentarCalendarios();
+      presentarEnlacePropio(resultado.enlace_propio);
     } catch (error) {
       $("error-calendarios").textContent = textoError(error);
     }
@@ -967,6 +969,51 @@
       await Promise.all([cargarCalendarios(), cargar()]);
     } catch (error) {
       $("error-calendarios").textContent = textoError(error);
+    }
+  }
+
+  // El enlace iCal de esta unidad, para pegar en Booking o Airbnb (o solo el botón para crearlo, si no lo tiene)
+  function presentarEnlacePropio(ruta) {
+    const enlace = M.enlaceCompleto(ruta, URL_BACK, window.location.href);
+    $("enlace-propio").value = enlace;
+    $("campo-enlace-propio").hidden = !enlace;
+    $("copiar-enlace").hidden = !enlace;
+    $("crear-enlace").textContent = enlace ? "Cambiar enlace" : "Crear enlace";
+  }
+
+  // Crea el enlace de la unidad o, si ya tenía, lo cambia (avisando antes: el anterior deja de andar)
+  async function crearEnlacePropio() {
+    if ($("enlace-propio").value && !(await confirmar({
+      titulo: "¿Cambiar el enlace de tu calendario?",
+      detalle: "El enlace actual deja de andar: vas a tener que pegar el nuevo en Booking y Airbnb.",
+      textoConfirmar: "Cambiar",
+    }))) {
+      return;
+    }
+    $("error-enlace").textContent = "";
+    $("ok-enlace").textContent = "";
+    try {
+      const resultado = await pedir("/unidades/calendarios/enlace", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ unidad_id: estado.id }),
+      });
+      presentarEnlacePropio(resultado.enlace_propio);
+      $("ok-enlace").textContent = resultado.ok;
+    } catch (error) {
+      $("error-enlace").textContent = textoError(error);
+    }
+  }
+
+  // Copia el enlace. Si el navegador no deja, lo selecciona para copiarlo a mano.
+  async function copiarEnlacePropio() {
+    $("error-enlace").textContent = "";
+    try {
+      await navigator.clipboard.writeText($("enlace-propio").value);
+      $("ok-enlace").textContent = "Enlace copiado";
+    } catch {
+      $("enlace-propio").select();
+      $("ok-enlace").textContent = "Copialo con Ctrl+C";
     }
   }
 
@@ -1049,6 +1096,8 @@
         });
       }
       $("form-calendario").addEventListener("submit", agregarCalendario);
+      $("crear-enlace").addEventListener("click", crearEnlacePropio);
+      $("copiar-enlace").addEventListener("click", copiarEnlacePropio);
       $("contenido").hidden = false;
       document.body.hidden = false;
       await Promise.all([cargar(), cargarCalendarios()]);
