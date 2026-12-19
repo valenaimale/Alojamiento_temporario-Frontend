@@ -5,7 +5,7 @@
 const { test, expect } = require('../soporte/fixtures');
 const { PaginaInicioSesion } = require('../paginas/PaginaInicioSesion');
 const { PaginaCalendarioUnidad } = require('../paginas/PaginaCalendarioUnidad');
-const { URL_BACK } = require('../soporte/entorno');
+const { URL_BACK, URL_BACK_DEL_FRONT } = require('../soporte/entorno');
 const { UNIDADES } = require('../soporte/datos');
 
 // El id de la Cabaña del Mar de la propietaria logueada, como se la da el back
@@ -59,4 +59,36 @@ test('un bloqueo que viene de un calendario externo no se ofrece para liberar', 
   await expect(calendario.panelDeLaSeleccion).toContainText('Viene del calendario de Airbnb');
   await expect(calendario.panelDeLaSeleccion.getByRole('button', { name: /Liberar/ })).toHaveCount(0);
   await expect(calendario.listaDeBloqueos.getByRole('button', { name: /Liberar/ })).toHaveCount(0);
+});
+
+// La vuelta de la sincronización: el propietario crea el enlace iCal de su unidad para pegarlo en Booking o Airbnb.
+// Lo lee cualquiera que lo tenga, sin sesión. Al cambiarlo, el anterior deja de andar.
+test('el propietario crea el enlace iCal de la unidad y al cambiarlo el anterior deja de andar', async ({ page, playwright }) => {
+  // Arrange: en otro navegador sin sesión se lee el enlace, como lo haría Booking
+  const booking = await playwright.request.newContext();
+  const leer = (enlace) => booking.get(enlace.replace(URL_BACK_DEL_FRONT, URL_BACK));
+  await new PaginaInicioSesion(page).ingresarComo('propietaria');
+  const calendario = new PaginaCalendarioUnidad(page);
+  await calendario.abrir(await idDeLaCabania(page));
+  await calendario.verCalendariosExternos();
+
+  // Act: crear el enlace
+  await calendario.botonCrearEnlace.click();
+
+  // Assert: se muestra completo y devuelve un calendario iCal
+  await expect(calendario.enlacePropio).toHaveValue(/\/calendario\.ics\?token=[0-9a-f]{32}$/);
+  const primero = await calendario.enlacePropio.inputValue();
+  const respuesta = await leer(primero);
+  expect(respuesta.headers()['content-type']).toContain('text/calendar');
+  expect(await respuesta.text()).toContain('BEGIN:VCALENDAR');
+
+  // Act: cambiarlo, confirmando el aviso
+  await calendario.botonCambiarEnlace.click();
+  await page.getByRole('button', { name: 'Cambiar', exact: true }).click();
+
+  // Assert: hay otro enlace y el primero ya no anda
+  await expect(calendario.enlacePropio).not.toHaveValue(primero);
+  expect((await leer(primero)).status()).toBe(404);
+  expect((await leer(await calendario.enlacePropio.inputValue())).status()).toBe(200);
+  await booking.dispose();
 });
