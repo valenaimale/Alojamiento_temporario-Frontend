@@ -363,6 +363,25 @@ const LiquidacionesModelo = (() => {
     return aPesos(aCentavos(a) + aCentavos(b));
   }
 
+  // El detalle de la columna "Pagó el huésped" del backoffice: lo que pagó y, debajo, a dónde fue lo que no se reparte.
+  // Devuelve { pagado, detalle: ["Devuelto al huésped: 59500.00", ...] } con los importes como texto ("59500.00"),
+  // para formatearlos afuera. Con esto la fila cierra: pagado = devuelto + excepción + propietario + comisiones.
+  // En una estadía sin devolución ni excepción el detalle queda vacío (se reparte todo lo que pagó).
+  function detalleDelPago(liquidacion) {
+    const detalle = [];
+    if (aCentavos(liquidacion.devuelto_huesped ?? "0") > 0) {
+      detalle.push({ concepto: "Devuelto al huésped", importe: liquidacion.devuelto_huesped });
+    }
+    if (hayExcepcion(liquidacion)) {
+      detalle.push({ concepto: "Excepción del propietario", importe: liquidacion.excepcion });
+    }
+    if (detalle.length > 0) {
+      const repartido = aPesos(aCentavos(liquidacion.importe_cobrado) - aCentavos(liquidacion.excepcion ?? "0"));
+      detalle.push({ concepto: "Se reparte", importe: repartido });
+    }
+    return { pagado: liquidacion.pagado_huesped ?? liquidacion.importe_cobrado, detalle };
+  }
+
   // "351239.67" → 35123967 centavos
   function aCentavos(monto) {
     const [entera, decimal = "0"] = String(monto).split(".");
@@ -392,6 +411,7 @@ const LiquidacionesModelo = (() => {
     filasDelAdministrador,
     totales,
     sumar,
+    detalleDelPago,
   };
 })();
 

@@ -105,7 +105,7 @@ function armarFila(liquidacion) {
 
   agregarCelda(fila, LiquidacionesModelo.motivo(liquidacion).texto);
   agregarCelda(fila, liquidacion.propietario);
-  agregarCelda(fila, formatearPrecio(liquidacion.importe_cobrado));
+  fila.appendChild(celdaDelPago(liquidacion));
   agregarCelda(fila, formatearPrecio(liquidacion.importe_propietario));
   agregarCelda(fila, textoDeComisiones(liquidacion));
   fila.appendChild(celdaDeSituacion(liquidacion));
@@ -118,6 +118,24 @@ function agregarCelda(fila, texto) {
   const celda = document.createElement("td");
   celda.textContent = texto;
   fila.appendChild(celda);
+}
+
+// Lo que pagó el huésped y, debajo, lo devuelto y lo que se reparte (en una cancelación o con excepción),
+// para que la fila cierre: pagado = devuelto + excepción + propietario + comisiones
+function celdaDelPago(liquidacion) {
+  const celda = document.createElement("td");
+  const { pagado, detalle } = LiquidacionesModelo.detalleDelPago(liquidacion);
+  const total = document.createElement("strong");
+  total.textContent = formatearPrecio(pagado);
+  celda.appendChild(total);
+  for (const { concepto, importe } of detalle) {
+    const linea = document.createElement("span");
+    linea.className = "ayuda bloque";
+    linea.setAttribute("data-testid", "detalle-pago");
+    linea.textContent = `${concepto}: ${formatearPrecio(importe)}`;
+    celda.appendChild(linea);
+  }
+  return celda;
 }
 
 // "Plataforma $ 26.342,98 · Administrador $ 35.123,97" (sin administrador si la unidad es de autogestión)
