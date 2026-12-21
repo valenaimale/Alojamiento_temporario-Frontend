@@ -428,3 +428,36 @@ test("quién canceló se lee con mayúscula al empezar el renglón", () => {
   assert.equal(M.quienCancelo("plataforma"), "La plataforma");
   assert.equal(M.quienCancelo("otro"), "Otro");
 });
+
+// La columna "Pagó el huésped" del backoffice: en una estadía se reparte todo lo pagado y no hace falta detalle
+test("en una estadía el detalle del pago queda vacío", () => {
+  const pago = M.detalleDelPago({ pagado_huesped: "425000.00", devuelto_huesped: "0.00", importe_cobrado: "425000.00", excepcion: "0.00" });
+  assert.equal(pago.pagado, "425000.00");
+  assert.deepEqual(pago.detalle, []);
+});
+
+// En una cancelación aparece lo devuelto y lo que se reparte, y la cuenta cierra: pagado = devuelto + repartido
+test("en una cancelación el detalle muestra lo devuelto y lo que se reparte", () => {
+  const pago = M.detalleDelPago({ pagado_huesped: "85000.00", devuelto_huesped: "59500.00", importe_cobrado: "25500.00", excepcion: "0.00" });
+  assert.deepEqual(pago.detalle, [
+    { concepto: "Devuelto al huésped", importe: "59500.00" },
+    { concepto: "Se reparte", importe: "25500.00" },
+  ]);
+  assert.equal(M.sumar(pago.detalle[0].importe, pago.detalle[1].importe), pago.pagado);
+});
+
+// La excepción del propietario sale de lo retenido: se muestra aparte y no se cuenta en lo que se reparte
+test("la excepción del propietario se muestra aparte de lo que se reparte", () => {
+  const pago = M.detalleDelPago({ pagado_huesped: "900.00", devuelto_huesped: "0", importe_cobrado: "900.00", excepcion: "400.00" });
+  assert.deepEqual(pago.detalle, [
+    { concepto: "Excepción del propietario", importe: "400.00" },
+    { concepto: "Se reparte", importe: "500.00" },
+  ]);
+});
+
+// Un back viejo, sin los campos nuevos, sigue mostrando lo cobrado como antes
+test("sin los campos nuevos muestra lo cobrado", () => {
+  const pago = M.detalleDelPago({ importe_cobrado: "425000.00", excepcion: "0.00" });
+  assert.equal(pago.pagado, "425000.00");
+  assert.deepEqual(pago.detalle, []);
+});
