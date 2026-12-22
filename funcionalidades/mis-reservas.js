@@ -202,10 +202,12 @@ function agruparReservas(reservas) {
   });
 }
 
+// Cada extensión va en su propio recuadro, debajo de las fechas. No usa la clase del pago (pago-reserva): en pantallas
+// anchas el pago va a la columna de la derecha, y la extensión quedaba encima del pago, con los textos pisados.
 function mostrarExtensiones(reserva, cuerpo) {
   for (const extension of extensionesDeReserva(reserva)) {
     const bloque = document.createElement('section');
-    bloque.className = 'pago-reserva';
+    bloque.className = 'extension-reserva';
     bloque.setAttribute('aria-label', 'Extensión de la estadía');
     const titulo = document.createElement('h3');
     titulo.textContent = 'Extensión de la estadía';
@@ -571,8 +573,18 @@ function tarjetaDeGrupo(elemento) {
   const unidades = document.createElement("ul");
   unidades.className = "reservas unidades-del-grupo";
   unidades.setAttribute("aria-label", `Unidades de ${resumen.alojamiento.nombre}`);
-  unidades.append(...elemento.reservas.map(tarjetaDeReserva));
-  cuerpo.append(unidades);
+  unidades.append(...elemento.reservas.map((reserva) => {
+    const item = tarjetaDeReserva(reserva);
+    item.firstElementChild.classList.add("unidad-del-grupo"); // tarjeta compacta: lo común ya lo dice el grupo
+    return item;
+  }));
+  const tituloUnidades = document.createElement("h3");
+  tituloUnidades.className = "titulo-unidades-del-grupo";
+  tituloUnidades.textContent = "Las unidades de tu reserva";
+  const ayudaUnidades = document.createElement("p");
+  ayudaUnidades.className = "ayuda ayuda-unidades-del-grupo";
+  ayudaUnidades.textContent = "La seña y el saldo se pagan juntos, arriba. Cada unidad se extiende, se modifica o se cancela por separado.";
+  cuerpo.append(tituloUnidades, ayudaUnidades, unidades);
 
   tarjeta.append(cuerpo);
   item.append(tarjeta);

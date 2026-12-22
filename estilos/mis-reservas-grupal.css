@@ -1,0 +1,112 @@
+/* Mis reservas: la reserva grupal y las extensiones (vistas/reservas/mis-reservas.html).
+   Se carga después de haylugar.css, así que le gana a sus reglas de .pagina-reservas .reserva.
+   - La grupal es un recuadro verde claro, para que se distinga a simple vista de una reserva individual.
+   - Adentro, cada unidad es una tarjeta blanca compacta: no repite la ubicación ni el pago, que son del grupo.
+   - Cada extensión es un recuadro gris debajo de las fechas (antes se encimaba con el pago). */
+
+/* ---------- La reserva grupal ---------- */
+.pagina-reservas .reserva.reserva-grupal {
+  padding: 24px;
+  border: 2px solid var(--color-primary-light);
+  border-radius: 16px;
+  background: #f5faf7;
+}
+.pagina-reservas .reserva-grupal > .cuerpo-reserva > .etiqueta-grupal {
+  display: inline-block;
+  justify-self: start; /* en la grilla de pantallas anchas no se estira a todo el ancho */
+  width: fit-content;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--color-primary-dark);
+  color: #fff;
+  letter-spacing: 0.06em;
+}
+.pagina-reservas .reserva-grupal > .cuerpo-reserva > h2 {
+  font-size: 1.4rem;
+}
+.pagina-reservas .reserva-grupal > .cuerpo-reserva > .pago-reserva {
+  padding: 16px;
+  border-radius: 12px;
+  background: #fff;
+}
+.pagina-reservas .titulo-unidades-del-grupo {
+  margin: 12px 0 0;
+  font-size: 1rem;
+}
+.pagina-reservas .ayuda-unidades-del-grupo {
+  margin: 0;
+}
+@media (min-width: 1100px) {
+  .pagina-reservas .reserva-grupal > .cuerpo-reserva > .pago-reserva { border-left: 0; padding: 16px 20px; }
+  .pagina-reservas .reserva-grupal > .cuerpo-reserva > .titulo-unidades-del-grupo,
+  .pagina-reservas .reserva-grupal > .cuerpo-reserva > .ayuda-unidades-del-grupo { grid-column: 1 / -1; }
+}
+.pagina-reservas .reserva-grupal .unidades-del-grupo {
+  gap: 12px;
+  margin: 4px 0 0;
+  padding: 0;
+  border-left: 0;
+}
+
+/* cada unidad: tarjeta blanca, foto chica y todo en una sola columna */
+.pagina-reservas .reserva.unidad-del-grupo {
+  grid-template-columns: 112px minmax(0, 1fr);
+  gap: 16px;
+  padding: 16px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: #fff;
+}
+.pagina-reservas .reserva.unidad-del-grupo:not(:has(> img)) {
+  grid-template-columns: 1fr;
+}
+.pagina-reservas .unidad-del-grupo > img {
+  aspect-ratio: 1;
+  border-radius: 10px;
+}
+.pagina-reservas .unidad-del-grupo > .cuerpo-reserva {
+  display: flex;
+  gap: 8px;
+}
+.pagina-reservas .unidad-del-grupo h2 {
+  font-size: 1.05rem;
+}
+.pagina-reservas .unidad-del-grupo .ubicacion {
+  display: none; /* es la misma del grupo */
+}
+.pagina-reservas .unidad-del-grupo .fechas-reserva {
+  margin: 0;
+}
+/* el pago de la unidad, si solo repite lo del grupo (sin ningún botón), no se muestra: se paga todo junto, arriba */
+.pagina-reservas .unidad-del-grupo .pago-reserva:not(:has(a, button, .cuenta-regresiva)) {
+  display: none;
+}
+.pagina-reservas .unidad-del-grupo .pago-reserva {
+  padding: 8px 0 0;
+  border-left: 0;
+}
+@media (max-width: 700px) {
+  .pagina-reservas .reserva.reserva-grupal { padding: 16px; }
+  .pagina-reservas .reserva.unidad-del-grupo { grid-template-columns: 72px minmax(0, 1fr); padding: 12px; }
+}
+
+/* ---------- Las extensiones ---------- */
+.pagina-reservas .extension-reserva {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: #f4f4f2;
+}
+.pagina-reservas .extension-reserva h3 {
+  margin: 0;
+  font-size: 0.95rem;
+}
+.pagina-reservas .extension-reserva p {
+  margin: 0;
+}
+@media (min-width: 1100px) {
+  .pagina-reservas .cuerpo-reserva > .extension-reserva { grid-column: 1; }
+}
