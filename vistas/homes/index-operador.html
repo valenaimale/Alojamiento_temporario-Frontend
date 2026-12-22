@@ -1,6 +1,7 @@
 <!DOCTYPE html>
-<!-- Inicio del operador de estadías: su agenda (RF-10). Los ingresos y egresos de las unidades que tiene asignadas,
-     agrupados por día, con la dirección de la unidad y el huésped. Nunca muestra montos (RN-19). -->
+<!-- La agenda de estadías (RF-10): el inicio del operador, y también la usan el propietario y el administrador
+     para registrar ingresos y egresos de sus unidades, haya operador o no. Los ingresos y egresos agrupados por día,
+     con la dirección de la unidad y el huésped, y el libro de huéspedes que se carga antes del ingreso. Nunca muestra montos (RN-19). -->
 <html lang="es">
     <head>
         <meta charset="UTF-8">
@@ -23,7 +24,7 @@
         <link rel="icon" href="../../imagenes/marca.svg" type="image/svg+xml">
         <script src="../../funcionalidades/interfaz.js" defer></script>
     </head>
-    <body class="operacion" data-rol="operador" hidden>
+    <body class="operacion" data-rol="operador propietario administrador" hidden>
         <header class="site-header">
             <a class="marca" href="../homes/index-sin-sesion.html" aria-label="HayLugar, inicio"><svg viewBox="0 0 32 36" fill="none" aria-hidden="true"><path d="M5 31V13L16 5l11 8v18H5Z" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/><path d="M12 31V19h8v12M20 24h.5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg><span>HayLugar</span></a>
             <nav id="menu" aria-label="Principal"></nav>
@@ -31,7 +32,7 @@
         </header>
         <main>
             <h1>Agenda</h1>
-            <p class="subtitulo">Los ingresos y egresos de las unidades que tenés a cargo.</p>
+            <p class="subtitulo">Los ingresos y egresos de las unidades que tenés a cargo. Antes de registrar un ingreso, cargá los huéspedes en el libro.</p>
 
             <p id="mensaje-error" role="alert"></p>
             <p id="mensaje-ok" role="status"></p>

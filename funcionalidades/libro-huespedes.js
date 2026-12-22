@@ -1,8 +1,11 @@
-// RF-20. Datos personales solo en memoria y en la API; nunca en localStorage.
+// RF-20. El libro de huéspedes: lo carga quien recibe (operador, propietario o administrador) desde el día de ingreso
+// hasta el egreso, y es obligatorio para registrar el ingreso. El titular solo lo consulta.
+// Datos personales solo en memoria y en la API; nunca en localStorage.
 const $libro = id => document.getElementById(id);
 const parametrosLibro = new URLSearchParams(location.search);
 const idReservaLibro = parametrosLibro.get('reserva_id');
 const idUnidadLibro = parametrosLibro.get('unidad_id');
+const desdeAgendaLibro = parametrosLibro.get('desde') === 'agenda';   // se abrió desde la agenda: volver ahí
 let reservaLibro, cambiosLibro = false, guardandoLibro = false, indicePeticionLibro = 0;
 const camposLibro = [
   ['nombre', 'Nombre completo', 'text', 120],
@@ -53,7 +56,7 @@ function personaLecturaLibro(datos, indice) {
 }
 function progresoLibro(cantidad, completo) {
   $libro('progreso-libro').textContent = `${cantidad} de ${reservaLibro.personas} huéspedes guardados${completo ? ' · Completo' : ' · Faltan datos'}`;
-  $libro('exportar-libro').hidden = !cantidad;
+  $libro('exportar-libro').hidden = !cantidad || !reservaLibro.puede_exportar;   // el operador carga pero no descarga
 }
 async function cargarDetalleLibro() {
   const {respuesta, resultado} = await pedirAlBack(`/reservas/huespedes?reserva_id=${encodeURIComponent(idReservaLibro)}`);
@@ -62,8 +65,11 @@ async function cargarDetalleLibro() {
   const r = reservaLibro;
   $libro('titulo-libro').textContent = r.es_titular ? 'Datos de huéspedes' : 'Libro de huéspedes';
   $libro('contexto-libro').textContent = `${r.alojamiento} · ${formatearFecha(r.ingreso)} al ${formatearFecha(r.egreso)} · ${r.personas} huéspedes`;
-  if (!r.es_titular) { $libro('volver-libro').href = `libro-huespedes.html?unidad_id=${r.unidad_id}&mes=${r.ingreso.slice(0,7)}`; $libro('volver-libro').textContent = '← Libro del alojamiento'; }
-  $libro('ayuda-libro').textContent = r.puede_editar ? 'Completá los datos de cada persona que se aloja. Podés guardar el titular y agregar acompañantes después, hasta el día anterior al ingreso.' : (r.es_titular ? 'El libro está disponible para consulta. Los datos se pueden modificar hasta el día anterior al ingreso, en reservas pendientes o confirmadas.' : 'Consulta del titular y sus acompañantes. Los datos los completa el titular de la reserva.');
+  if (desdeAgendaLibro) { $libro('volver-libro').href = '../homes/index-operador.html'; $libro('volver-libro').textContent = '← Agenda'; }
+  else if (!r.es_titular) { $libro('volver-libro').href = `libro-huespedes.html?unidad_id=${r.unidad_id}&mes=${r.ingreso.slice(0,7)}`; $libro('volver-libro').textContent = '← Libro del alojamiento'; }
+  $libro('ayuda-libro').textContent = r.puede_editar
+    ? `Completá los datos de cada persona que se aloja. El titular es obligatorio para registrar el ingreso; los acompañantes se pueden agregar o corregir hasta que se registre el egreso.`
+    : (r.es_titular ? 'Los datos de quienes se alojan los carga quien te recibe en el alojamiento, el día del ingreso.' : 'Los huéspedes se cargan desde el día de ingreso hasta que se registra el egreso, en reservas confirmadas.');
   $libro('exportar-libro').href = `${URL_BACK}/reservas/huespedes/exportar?reserva_id=${r.id}`;
   $libro('personas-libro').replaceChildren();
   if (r.puede_editar) {
@@ -108,7 +114,8 @@ $libro('form-libro').addEventListener('submit', async event => {
     const {respuesta, resultado} = await pedirAlBack('/reservas/huespedes', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({reserva_id:reservaLibro.id, version:reservaLibro.version, huespedes:filas})});
     if (!respuesta.ok) { if (respuesta.status === 409) $libro('recargar-libro').hidden = false; throw new Error(resultado.error || 'No pudimos guardar. Tus datos siguen en el formulario.'); }
     reservaLibro.version = resultado.version; cambiosLibro = false; progresoLibro(filas.length, resultado.completo);
-    $libro('ok-libro').textContent = resultado.completo ? 'Listo. Guardamos los datos de todos los huéspedes.' : 'Datos guardados. Podés agregar los acompañantes que faltan más adelante.';
+    const siguePaso = reservaLibro.ingreso_registrado ? '' : ' Ya podés registrar el ingreso desde la agenda.';
+    $libro('ok-libro').textContent = (resultado.completo ? 'Listo. Guardamos los datos de todos los huéspedes.' : 'Datos guardados. Podés agregar los acompañantes que faltan hasta el egreso.') + siguePaso;
     $libro('recargar-libro').hidden = true;
   } catch (error) { errorLibro((error instanceof TypeError ? MENSAJE_SIN_CONEXION : error.message) + ' Tus datos siguen en el formulario.'); }
   finally { guardandoLibro = false; controles.forEach(c => { c.disabled = false; }); $libro('guardar-libro').textContent = 'Guardar huéspedes'; }
@@ -125,7 +132,7 @@ async function iniciarLibro() {
     const u = await obtenerSesion();
     if (!u) { location.href = '../sesion/inicio-sesion.html'; return; }
     armarMenu(u.rol); document.body.hidden = false;
-    if (!['huesped','propietario','administrador'].includes(u.rol)) throw new Error('Tu cuenta no tiene permiso para consultar este libro.');
+    if (!['huesped','propietario','administrador','operador'].includes(u.rol)) throw new Error('Tu cuenta no tiene permiso para consultar este libro.');
     $libro('error-libro').textContent = '';
     if (idReservaLibro) await cargarDetalleLibro();
     else if (idUnidadLibro) {

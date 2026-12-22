@@ -118,6 +118,7 @@ function tienePermiso(rolUsuario, rolRequerido) {
 // Sin sesión: manda al login. Con sesión pero sin permiso: manda a "acceso denegado".
 // El body arranca con el atributo hidden y solo se muestra si el usuario puede verla,
 // así no se llega a ver el contenido antes de la redirección.
+// Acepta un rol o una lista de roles: alcanza con que el usuario tenga permiso para uno.
 async function protegerPagina(rolRequerido) {
     let usuario;
     try {
@@ -131,7 +132,7 @@ async function protegerPagina(rolRequerido) {
         window.location.href = '../sesion/inicio-sesion.html';
         return;
     }
-    if (!tienePermiso(usuario.rol, rolRequerido)) {
+    if (![].concat(rolRequerido).some(rol => tienePermiso(usuario.rol, rol))) {
         window.location.href = '../errores/acceso-denegado.html';
         return;
     }
