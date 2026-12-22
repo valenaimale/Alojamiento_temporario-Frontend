@@ -16,6 +16,18 @@ function rutaDetalle(unidad, parametros) {
   return `detalle.html?${busqueda}`;
 }
 
+// El enlace a la página de una reserva grupal con la misma búsqueda (la usan la tarjeta y los pines del mapa)
+function rutaGrupal(grupal, parametros) {
+  const busqueda = new URLSearchParams({
+    id: grupal.id,
+    ingreso: parametros.get("ingreso"),
+    egreso: parametros.get("egreso"),
+    personas: parametros.get("personas"),
+    localidad_id: parametros.get("localidad_id") ?? "",
+  });
+  return `grupal.html?${busqueda}`;
+}
+
 // Una tarjeta de resultado: la foto, el nombre (enlace al detalle, con la misma búsqueda), dónde queda,
 // para cuántas personas y el precio final de toda la estadía
 function crearTarjeta(unidad, parametros) {
@@ -95,14 +107,7 @@ function crearTarjetaGrupal(grupal, parametros) {
 
   const titulo = document.createElement("h2");
   const enlace = document.createElement("a");
-  const busqueda = new URLSearchParams({
-    id: grupal.id,
-    ingreso: parametros.get("ingreso"),
-    egreso: parametros.get("egreso"),
-    personas: parametros.get("personas"),
-    localidad_id: parametros.get("localidad_id") ?? "",
-  });
-  enlace.href = `grupal.html?${busqueda}`;
+  enlace.href = rutaGrupal(grupal, parametros);
   enlace.textContent = grupal.titulo;
   titulo.appendChild(enlace);
 
@@ -119,6 +124,10 @@ function crearTarjetaGrupal(grupal, parametros) {
   precio.append(total, ` por ${grupal.noches} ${grupal.noches === 1 ? "noche" : "noches"}, todas las unidades`);
 
   tarjeta.append(etiqueta, titulo, lugar, unidades, precio);
+  // al pasar el mouse por la tarjeta, se resaltan en el mapa los pines de todas sus unidades (mapa.js)
+  const resaltarUnidades = resaltar => grupal.unidades.forEach(unidad => resaltarEnMapa(clavePinGrupal(grupal.id, unidad.id), resaltar));
+  tarjeta.addEventListener("mouseenter", () => resaltarUnidades(true));
+  tarjeta.addEventListener("mouseleave", () => resaltarUnidades(false));
   item.appendChild(tarjeta);
   return item;
 }
@@ -211,7 +220,7 @@ async function buscar({ desdeElMapa = false } = {}) {
         ? "Busquemos otras fechas"
         : `${cantidad} ${cantidad === 1 ? "alojamiento disponible" : "alojamientos disponibles"}`;
     // el mapa (con destino o zona) o la oferta de "Cerca de mí" (sin destino); con mapa, se ve aunque no haya resultados
-    prepararMapaResultados(resultado.unidades, parametros, resultado.centro, cambiarZona, desdeElMapa);
+    prepararMapaResultados(resultado.unidades, parametros, resultado.centro, cambiarZona, desdeElMapa, grupales);
     if (!cantidad) {
       lista.replaceChildren();
       document.getElementById("controles-resultados").hidden = true;

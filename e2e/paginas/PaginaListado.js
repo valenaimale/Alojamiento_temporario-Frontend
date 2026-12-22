@@ -15,6 +15,7 @@ class PaginaListado {
     this.estadoZona = page.getByTestId('estado-zona');   // qué zona se está buscando en el mapa
     this.mapa = page.getByTestId('mapa-listado');   // el mapa fijo a la derecha (solo con destino o zona)
     this.pines = page.getByTestId('pin-precio');   // un pin con el precio por alojamiento ubicado
+    this.pinesGrupales = page.getByTestId('pin-grupal');   // un pin por cada unidad ubicada de una reserva grupal
   }
 
   // Si la búsqueda terminó bien, con o sin resultados (un error del back deja el título "Alojamientos")

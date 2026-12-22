@@ -169,12 +169,13 @@ function mapaBuscando(buscando) {
 }
 
 // Un pin con el precio, como en Airbnb. El texto se arma con textContent: el nombre nunca se interpreta como HTML.
-function pinDePrecio(unidad) {
+// Con grupal, el pin es de una unidad de esa reserva grupal: lleva otra clase para distinguirse.
+function pinDePrecio(unidad, grupal = null) {
   const etiqueta = document.createElement("span");
   etiqueta.textContent = formatearPrecio(unidad.precio_total).replace(/,00$/, ""); // "$ 240.000": sin centavos, que en el pin sobran
-  etiqueta.setAttribute("aria-label", `${unidad.nombre}: ${etiqueta.textContent}`);
-  etiqueta.setAttribute("data-testid", "pin-precio");
-  return L.divIcon({ className: "pin-precio", html: etiqueta, iconSize: [0, 0] });
+  etiqueta.setAttribute("aria-label", `${unidad.nombre}${grupal ? `, parte de ${grupal.titulo}` : ""}: ${etiqueta.textContent}`);
+  etiqueta.setAttribute("data-testid", grupal ? "pin-grupal" : "pin-precio");
+  return L.divIcon({ className: grupal ? "pin-precio pin-grupal" : "pin-precio", html: etiqueta, iconSize: [0, 0] });
 }
 
 // La tarjetita que se abre al tocar un pin: foto, nombre (enlace al detalle) y precio
@@ -196,6 +197,24 @@ function tarjetaDelPin(unidad, parametros) {
   return tarjeta;
 }
 
+// La tarjetita del pin de una unidad de una reserva grupal: dice de qué grupal es y lleva a la grupal, donde se
+// eligen las unidades (la unidad sola no se puede reservar para esta búsqueda)
+function tarjetaDelPinGrupal(unidad, grupal, parametros) {
+  const tarjeta = tarjetaDelPin(unidad, parametros);
+  const enlace = tarjeta.querySelector("a");
+  enlace.href = rutaGrupal(grupal, parametros);
+  const etiqueta = document.createElement("p");
+  etiqueta.className = "grupal-pin";
+  etiqueta.textContent = `Reserva grupal · ${grupal.titulo}`;
+  enlace.before(etiqueta);
+  return tarjeta;
+}
+
+// La clave de un pin de una unidad grupal en mapaResultados.pines (una misma unidad podría estar también suelta)
+function clavePinGrupal(grupalId, unidadId) {
+  return `grupal-${grupalId}-${unidadId}`;
+}
+
 // Resalta (o deja de resaltar) el pin de una unidad: se usa al pasar el mouse por su tarjeta en la lista
 function resaltarEnMapa(unidadId, resaltar) {
   const pin = mapaResultados?.pines.get(unidadId);
@@ -208,7 +227,8 @@ function resaltarEnMapa(unidadId, resaltar) {
 // se acomoda a los resultados, o al centro de la localidad, o a la ubicación del huésped (con el círculo de 5 km).
 // Cuando el huésped lo mueve, alCambiarZona(zona) busca en lo que se ve; esa búsqueda vuelve con mantenerVista, y
 // el mapa se queda donde lo dejó. Sin localidad ni zona no hay mapa: se ofrece "Cerca de mí".
-function prepararMapaResultados(unidades, parametros, centro, alCambiarZona, mantenerVista = false) {
+// grupales: las reservas grupales de la búsqueda; cada unidad suya con punto cargado lleva su pin.
+function prepararMapaResultados(unidades, parametros, centro, alCambiarZona, mantenerVista = false, grupales = []) {
   const panel = document.getElementById("vista-mapa");
   const aviso = document.getElementById("aviso-cerca");
   const estado = document.getElementById("estado-zona");
@@ -238,6 +258,14 @@ function prepararMapaResultados(unidades, parametros, centro, alCambiarZona, man
       .addTo(puntos)
       .bindPopup(tarjetaDelPin(unidad, parametros), { closeButton: false, minWidth: 200, autoPan: false });
     mapaResultados.pines.set(unidad.id, pin);
+  }
+  for (const grupal of grupales) {
+    for (const unidad of grupal.unidades.filter(u => u.ubicacion)) {
+      const pin = L.marker([unidad.ubicacion.latitud, unidad.ubicacion.longitud], { icon: pinDePrecio({ ...unidad, noches: grupal.noches }, grupal) })
+        .addTo(puntos)
+        .bindPopup(tarjetaDelPinGrupal({ ...unidad, noches: grupal.noches }, grupal, parametros), { closeButton: false, minWidth: 200, autoPan: false });
+      mapaResultados.pines.set(clavePinGrupal(grupal.id, unidad.id), pin);
+    }
   }
   if (zona?.cercaDeMi) {
     // la ubicación del huésped y el círculo de lo que se buscó alrededor
