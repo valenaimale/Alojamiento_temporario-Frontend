@@ -39,6 +39,9 @@ body.mapa-a-pantalla-completa { overflow: hidden; }
   border-radius: 999px; box-shadow: 0 2px 6px rgba(0, 0, 0, .3); transition: transform .1s;
 }
 .pin-precio.activo > span, .pin-precio > span:hover { background: #222; color: #fff; transform: translate(-50%, -50%) scale(1.08); }
+/* el pin de una unidad que es parte de una reserva grupal: con el borde del color de la marca para distinguirlo */
+.pin-precio.pin-grupal > span { border: 2px solid var(--color-primary-dark, #1f5f8b); }
+.tarjeta-pin .grupal-pin { margin: 0 0 .2rem; font-size: .75rem; font-weight: 600; text-transform: uppercase; color: var(--color-primary-dark, #1f5f8b); }
 
 /* la tarjetita que se abre al tocar un pin */
 .tarjeta-pin img { width: 100%; height: 120px; object-fit: cover; border-radius: 8px; display: block; margin-bottom: .4rem; }

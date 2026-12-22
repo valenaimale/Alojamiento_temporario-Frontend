@@ -5,7 +5,7 @@ const { PaginaInicioSesion } = require('../paginas/PaginaInicioSesion');
 const { PaginaUbicacionUnidad } = require('../paginas/PaginaUbicacionUnidad');
 const { PaginaDetalle } = require('../paginas/PaginaDetalle');
 const { URL_BACK } = require('../soporte/entorno');
-const { diasDesdeHoy } = require('../soporte/datos');
+const { diasDesdeHoy, GRUPAL } = require('../soporte/datos');
 
 // El id de una localidad por su nombre, desde la API pública
 async function idLocalidad(page, nombre) {
@@ -130,4 +130,24 @@ test('sin destino cerca de mí abre el mapa y alejándolo aparecen los alojamien
   await expect(listado.tarjeta('Casa del Bosque')).toBeVisible({timeout: 15000});
   await expect(listado.pines.filter({hasText: '240.000'})).toHaveCount(1);
   await expect(listado.tarjeta('Casa del Bosque')).not.toContainText(/ a \d+(,\d)? k?m/); // la distancia, solo cerca de uno
+});
+
+// Con una reserva grupal en los resultados, cada unidad suya que tiene punto cargado aparece en el mapa con su pin;
+// la tarjetita dice de qué grupal es y lleva a la grupal, no al detalle de la unidad suelta.
+test('las unidades de una reserva grupal aparecen en el mapa y llevan a la grupal', async ({page}) => {
+  // Arrange
+  await page.route('https://tile.openstreetmap.org/**', ruta => ruta.fulfill({status: 204}));
+  const listado = new PaginaListado(page);
+  const localidadId = await idLocalidad(page, 'Mar de las Pampas');
+
+  // Act: para 8 personas ninguna unidad alcanza sola, así que solo aparece la grupal
+  await listado.abrir({ingreso: diasDesdeHoy(10), egreso: diasDesdeHoy(14), personas: 8, localidadId});
+
+  // Assert
+  await expect(page.getByTestId('tarjeta-grupal')).toContainText(GRUPAL.titulo);
+  await expect(listado.pines).toHaveCount(0);
+  await expect(listado.pinesGrupales.first()).toBeVisible();
+  await listado.pinesGrupales.first().click();
+  await expect(page.locator('.tarjeta-pin')).toContainText(`Reserva grupal · ${GRUPAL.titulo}`);
+  await expect(page.locator('.tarjeta-pin').getByRole('link')).toHaveAttribute('href', /grupal.html.*personas=8/);
 });
