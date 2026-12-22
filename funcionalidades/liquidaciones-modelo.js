@@ -274,12 +274,18 @@ const LiquidacionesModelo = (() => {
   // Las filas del comprobante del propietario, en el orden que pidió el contador (RN-25).
   // Cada fila: { clave, concepto, porcentaje (o null), importe, signo, destacada }.
   // El signo es para mostrar: '' suma o informa, '-' resta, '=' es el total.
-  // Si el propietario no discrimina IVA no hay fila de IVA: no hay nada que discriminar (RN-24).
+  // Si el propietario no discrimina IVA no hay fila de IVA: no hay nada que discriminar.
+  // RN-24 desde el 22/12/2026: las comisiones van sobre el total cobrado, y el IVA es un dato para el propietario
+  // (está dentro de su importe y lo paga él), así que va al final, después del total. Las liquidaciones de antes
+  // del cambio tienen como base el neto sin IVA: esas se siguen mostrando como se calcularon.
   function filasDelPropietario(comprobante) {
     const filas = [
       fila("cobrado", "Importe cobrado al huésped", null, comprobante.importe_cobrado),
     ];
-    if (comprobante.propietario.cobra_iva) {
+    const baseSobreElTotal = Number(comprobante.base_comisiones) === Number(comprobante.importe_cobrado);
+    if (baseSobreElTotal) {
+      filas.push(fila("base", "Base de comisiones (el total cobrado)", null, comprobante.base_comisiones));
+    } else if (comprobante.propietario.cobra_iva) {
       filas.push(
         fila("iva", "IVA incluido", comprobante.porcentaje_iva, comprobante.importe_iva),
         fila("base", "Base de comisiones (neto sin IVA)", null, comprobante.base_comisiones),
@@ -317,6 +323,10 @@ const LiquidacionesModelo = (() => {
     filas.push(
       fila("propietario", "Importe para el propietario", null, comprobante.importe_propietario, "=", true),
     );
+    // el IVA, informativo: no se resta, porque ya está dentro del importe del propietario
+    if (baseSobreElTotal && comprobante.propietario.cobra_iva) {
+      filas.push(fila("iva", "IVA incluido en tu importe (lo pagás vos)", comprobante.porcentaje_iva, comprobante.importe_iva));
+    }
     return filas;
   }
 

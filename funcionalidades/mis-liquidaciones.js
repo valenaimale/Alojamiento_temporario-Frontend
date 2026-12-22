@@ -95,7 +95,8 @@ function armarTarjeta(liquidacion) {
   if (liquidacion.cobra_iva) {
     detalle.append(
       lineaDeDetalle(
-        `IVA incluido (${formatearPorcentaje(liquidacion.porcentaje_iva)})`,
+        // informativo: el IVA está dentro de lo que le queda y lo paga el propietario; no achica las comisiones (RN-24)
+        `IVA incluido en tu importe (${formatearPorcentaje(liquidacion.porcentaje_iva)})`,
         liquidacion.importe_iva,
       ),
     );

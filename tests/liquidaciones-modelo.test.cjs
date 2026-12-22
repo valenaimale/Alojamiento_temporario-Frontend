@@ -26,7 +26,7 @@ function comprobanteDelPropietario(cambios = {}) {
   };
 }
 
-test("el comprobante del propietario sigue el orden que pidió el contador", () => {
+test("una liquidación de antes del 22/12 (base neta) se sigue mostrando como se calculó", () => {
   const filas = M.filasDelPropietario(comprobanteDelPropietario());
 
   assert.deepEqual(
@@ -42,6 +42,26 @@ test("el comprobante del propietario sigue el orden que pidió el contador", () 
   );
   // la última fila es el número que cierra el comprobante
   assert.equal(filas.at(-1).destacada, true);
+});
+
+// RN-24 desde el 22/12: las comisiones van sobre el total y el IVA queda al final, informativo, sin restar
+test("con la base sobre el total, el IVA va después del importe del propietario y no resta", () => {
+  const filas = M.filasDelPropietario(comprobanteDelPropietario({
+    base_comisiones: "425000.00", comision_plataforma: "31875.00", comision_administrador: "42500.00", importe_propietario: "350625.00",
+  }));
+
+  assert.deepEqual(
+    filas.map((f) => [f.clave, f.importe, f.signo]),
+    [
+      ["cobrado", "425000.00", ""],
+      ["base", "425000.00", ""],
+      ["plataforma", "31875.00", "-"],
+      ["administrador", "42500.00", "-"],
+      ["propietario", "350625.00", "="],
+      ["iva", "73760.33", ""],
+    ],
+  );
+  assert.equal(filas[1].concepto, "Base de comisiones (el total cobrado)");
 });
 
 test("las comisiones se muestran como lo que restan y el total como total", () => {
@@ -69,7 +89,7 @@ test("sin IVA discriminado no hay fila de IVA y la base se explica (RN-24)", () 
     filas.some((f) => f.clave === "iva"),
     false,
   );
-  assert.equal(filas[1].concepto, "Base de comisiones (no discrimina IVA)");
+  assert.equal(filas[1].concepto, "Base de comisiones (el total cobrado)");
   assert.equal(filas.at(-1).importe, "350625.00");
 });
 
