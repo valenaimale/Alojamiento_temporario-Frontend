@@ -17,6 +17,7 @@ const MENU = {
         ...ENLACES_HUESPED,
         { texto: 'Mis alojamientos', url: '../homes/index-propietario.html' },
         { texto: 'Liquidaciones', url: '../liquidaciones/mis-liquidaciones.html' },
+        { texto: 'Agenda', url: '../homes/index-operador.html' },   // registrar ingresos y egresos, haya operador o no
         AYUDA_PAGOS.propietario,
     ],
     operador: [{ texto: 'Agenda', url: '../homes/index-operador.html' }],
@@ -24,6 +25,7 @@ const MENU = {
         { texto: 'Alojamientos a cargo', url: '../homes/index-administrador.html' },
         { texto: 'Mis comisiones', url: '../liquidaciones/comisiones.html' },
         { texto: 'Reservas grupales', url: '../administrador/grupales.html' },   // US4.4: agrupa unidades para alquilarlas juntas
+        { texto: 'Agenda', url: '../homes/index-operador.html' },   // registrar ingresos y egresos, haya operador o no
         AYUDA_PAGOS.administrador,
     ],
     backoffice: [

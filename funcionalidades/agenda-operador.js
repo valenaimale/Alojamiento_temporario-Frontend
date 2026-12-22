@@ -1,4 +1,6 @@
-// RF-10: agenda y registro de hechos. No contiene importes ni documentos de huéspedes.
+// RF-10: agenda y registro de hechos. La usan el operador, el propietario y el administrador (los que reciben).
+// No contiene importes ni documentos de huéspedes: el libro se carga en su propia página, antes de registrar el ingreso.
+const ROLES_AGENDA = ['operador', 'propietario', 'administrador'];
 const $agenda = id => document.getElementById(id);
 const fechaMovimiento = new Intl.DateTimeFormat('es-AR', {timeZone:'America/Argentina/Buenos_Aires', dateStyle:'short', timeStyle:'short'});
 let usuarioAgenda, almacenAgenda, enviandoAgenda = false, movimientoAbierto;
@@ -10,6 +12,15 @@ function avisoAgenda(texto, error = false) {
 }
 function elementoAgenda(tag, texto, clase = '') {
   const el = document.createElement(tag); el.textContent = texto; el.className = clase; return el;
+}
+// El estado del libro de huéspedes de la reserva y el enlace para cargarlo (obligatorio antes del ingreso).
+// Se puede cargar desde el día de ingreso hasta que se registra el egreso.
+function libroDeLaTarjeta(r) {
+  const bloque = elementoAgenda('div', '', 'libro-agenda');
+  bloque.append(elementoAgenda('p', `Libro de huéspedes: ${r.huespedes_cargados} de ${r.personas} cargados`, 'ayuda'));
+  const enlace = elementoAgenda('a', r.huespedes_cargados ? 'Ver o corregir huéspedes' : 'Cargar huéspedes', 'boton boton-secundario');
+  enlace.href = `../reservas/libro-huespedes.html?reserva_id=${r.id}&desde=agenda`;
+  bloque.append(enlace); return bloque;
 }
 function tarjetaDeMovimiento({tipo, reserva: r}) {
   const item = document.createElement('li'), tarjeta = elementoAgenda('article', '', 'tarjeta movimiento');
@@ -30,6 +41,7 @@ function tarjetaDeMovimiento({tipo, reserva: r}) {
     const plazo = EstadiasModelo.textoLimiteIngreso(r);
     if (plazo) estado.append(elementoAgenda('p', plazo, 'ayuda'));
   }
+  if (r.puede_cargar_huespedes && (tipo === 'ingreso' ? !realizado : !realizado && r.estadia)) estado.append(libroDeLaTarjeta(r));
   if (realizado) {
     if (tipo === 'egreso') detalle.append(elementoAgenda('p', `Ingreso: ${fechaMovimiento.format(new Date(r.estadia.ingreso_en))}`, 'ayuda'));
     estado.append(elementoAgenda('p', fechaMovimiento.format(new Date(realizado)), 'movimiento-hora'));
@@ -37,6 +49,7 @@ function tarjetaDeMovimiento({tipo, reserva: r}) {
   } else if (r.estado === 'no_show') estado.append(elementoAgenda('p', 'No se presentó. No se puede registrar el ingreso.', 'ayuda'));
   else if (r.estado === 'pendiente') estado.append(elementoAgenda('p', 'Pendiente de confirmación. Todavía no se puede registrar.', 'ayuda'));
   else if (ingresoVencido) estado.append(elementoAgenda('p', 'Venció el plazo para registrar el ingreso.', 'ayuda'));
+  else if (tipo === 'ingreso' && r.puede_cargar_huespedes && r.saldo_pagado && !r.huespedes_cargados) estado.append(elementoAgenda('p', 'Cargá los huéspedes en el libro para poder registrar el ingreso.', 'ayuda'));
   else if (r[`puede_registrar_${tipo}`]) {
     const boton = elementoAgenda('button', `Registrar ${tipo}`, 'boton boton-primario'); boton.type = 'button';
     boton.addEventListener('click', () => abrirMovimiento(r, tipo)); estado.append(boton);
@@ -148,7 +161,7 @@ async function enviarPendientes(manual = false) {
   try {
     // Una pestaña vieja no puede enviar movimientos con la sesión de otra persona.
     const actual = await obtenerSesion();
-    if (!actual || actual.id !== usuarioAgenda.id || actual.rol !== 'operador') throw new Error('Volvé a iniciar sesión con la misma cuenta para enviar tus movimientos.');
+    if (!actual || actual.id !== usuarioAgenda.id || actual.rol !== usuarioAgenda.rol) throw new Error('Volvé a iniciar sesión con la misma cuenta para enviar tus movimientos.');
     for (const e of almacenAgenda.leer().pendientes) {
       if (e.error && !manual) continue;
       const {alojamiento, error, limite_ingreso, ...datos} = e;
@@ -191,7 +204,7 @@ async function cargarPaginaAgenda() {
   $agenda('reintentar-agenda').hidden = true;
   try {
     usuarioAgenda = await obtenerSesion();
-    if (!usuarioAgenda || usuarioAgenda.rol !== 'operador') return;
+    if (!usuarioAgenda || !ROLES_AGENDA.includes(usuarioAgenda.rol)) return;
     almacenAgenda = EstadiasModelo.almacen(localStorage, usuarioAgenda.id);
     pendientesAgenda(); await cargarAgenda();
     if (almacenAgenda.leer().pendientes.some(e => !e.error)) await enviarPendientes();
